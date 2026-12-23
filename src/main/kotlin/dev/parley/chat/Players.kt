@@ -74,7 +74,8 @@ object Players {
         for (n in Parley.config.favorites) names.putIfAbsent(n.lowercase(), n)
         for (t in DmTabs.tabs()) names.putIfAbsent(t.name.lowercase(), t.name)
         val now = System.currentTimeMillis()
-        known().entries.filter { now - it.value.seen < OFFLINE_MS }.sortedByDescending { it.value.seen }.take(OFFLINE_MAX)
+        // online players, the latest seen of all, are left out before the cap, so they take none of its places
+        known().entries.filter { it.key !in online && now - it.value.seen < OFFLINE_MS }.sortedByDescending { it.value.seen }.take(OFFLINE_MAX)
             .forEach { names.putIfAbsent(it.key, display(it.key)) }
         return names.filterKeys { it !in online }.values.toList()
     }

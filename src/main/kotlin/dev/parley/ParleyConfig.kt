@@ -117,10 +117,24 @@ class ParleyConfig {
     /** The open chat's messages, in percent of the game's text size: 50 to 200. */
     var textSize = 100
 
-    /** How the open chat lays out messages: grouped under a header with faces, or one line each. */
-    enum class MessageLayout { GROUPED, COMPACT }
+    /**
+     * How the open chat lays out messages: [GROUPED] under a header, the text beside a big face; [SMALL], "Compact" in
+     * the settings, the same with a small face and the text under it; [COMPACT], one line each.
+     */
+    enum class MessageLayout { GROUPED, SMALL, COMPACT }
 
     var messageLayout = MessageLayout.GROUPED
+
+    /** Where a message's time is: by the name (before it, in one line each), at the right, or only under the mouse. */
+    enum class MessageTime { LEFT, RIGHT, HOVER }
+
+    var messageTime = MessageTime.RIGHT
+
+    /** Players' faces by their messages in the open chat. */
+    var messageFaces = true
+
+    /** The names and faces by messages, in percent of their layout's own size: 50 to 150. */
+    var messageNameSize = 100
 
     /** The compact chat while playing, in percent of the game's text size; 0 for the game's chat scale. */
     var compactSize = 0

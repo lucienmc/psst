@@ -3,6 +3,7 @@ package dev.parley.compat
 import dev.pane.PixelIcon
 import dev.pane.Theme
 import dev.pane.settings.Lines
+import dev.pane.settings.Rows
 import dev.pane.settings.Setting
 import dev.pane.settings.Settings
 import dev.pane.settings.SettingsScreen
@@ -28,6 +29,7 @@ import dev.parley.server.Presets
 import dev.parley.ui.ChannelColors
 import dev.parley.ui.ChannelIcon
 import dev.parley.ui.ChatApp
+import dev.parley.ui.ChatFrame
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import java.nio.file.Files
@@ -55,12 +57,36 @@ object ParleySettings {
     }
 
     /** What only the chat app's style has: shown for it alone. */
-    private fun app() = Parley.config.chatLook == ParleyConfig.ChatLook.APP
+    private fun app() = Parley.config.chatApp && Parley.config.chatLook == ParleyConfig.ChatLook.APP
+
+    /** What sizes the closed chat, and the open one in the game's look, which has its lines. */
+    private fun feed() = Parley.config.chatApp && (Parley.config.compactChat || !app())
+
+    /** Why a page has nothing more now, while [shown]. */
+    private fun Rows<ParleyConfig>.note(text: String, shown: () -> Boolean) =
+        custom("", 14, { g, x, y, w ->
+            val font = Minecraft.getInstance().font
+            g.drawString(font, Theme.fit(font, text, w), x, y + 5, Theme.MUTED, false)
+        }) { shownIf = shown }
 
     private fun layout(v: ParleyConfig.MessageLayout) = when (v) {
-        ParleyConfig.MessageLayout.GROUPED -> "Grouped, with faces"
+        ParleyConfig.MessageLayout.GROUPED -> "Grouped"
+        ParleyConfig.MessageLayout.SMALL -> "Compact"
         ParleyConfig.MessageLayout.COMPACT -> "One line each"
     }
+
+    private fun time(v: ParleyConfig.MessageTime) = when (v) {
+        ParleyConfig.MessageTime.LEFT -> "By the name"
+        ParleyConfig.MessageTime.RIGHT -> "Right"
+        ParleyConfig.MessageTime.HOVER -> "On hover"
+    }
+
+    /** The messages' preview: room for the tallest layout. */
+    private const val PREVIEW_H = 108
+
+    /** The screen's and the closed chat's. */
+    private const val SCREEN_H = 100
+    private const val FEED_H = 72
 
     /** The tag of a setting that sends something to the server when on. */
     private fun Setting.sends() {
@@ -117,12 +143,7 @@ object ParleySettings {
         page("Chat", PixelIcon.CHAT) {
             section {
                 toggle("Chat app", ParleyConfig::chatApp) {
-                    description = "The open chat as Discord shows it: faces, names in their rank's color, times, messages " +
-                        "grouped by who wrote them. Ctrl+F searches. Off: the game's own chat"
-                }
-                toggle("Compact chat while playing", ParleyConfig::compactChat) {
-                    description = "The latest lines with a face for each player, fading as the chat's do"
-                    shownIf = { Parley.config.chatApp }
+                    description = "The open chat with channels, faces, players and a search. Off: the game's own chat"
                 }
                 toggle("Keep the chat open after sending", ParleyConfig::keepChatOpen) {
                     description = "Messages leave it open for the next, as Discord does; commands still close it"
@@ -135,8 +156,8 @@ object ParleySettings {
                     shownIf = { Parley.config.membersList }
                 }
                 choice("Muted players' messages", ParleyConfig::muteMode, ::muteMode) {
-                    description = "Mute someone from their card or a right-click. Their messages are never deleted, only kept from view; " +
-                        "obscured ones show on a click"
+                    description = "Obscured ones show on a click. Mute someone from their card or a right-click. Their messages are " +
+                        "never deleted, only kept from view"
                     keywords = listOf("mute", "ignore", "block", "hide")
                 }
             }
@@ -150,75 +171,30 @@ object ParleySettings {
             }
             section("Sorting lines") {
                 toggle("Server messages in their own channel", ParleyConfig::serverChannel) {
-                    description = "Lines no player wrote go to # Server, so Global is players' chat. Answers to a command " +
+                    description = "Global is then only players' chat. Lines no player wrote go to # Server. Answers to a command " +
                         "you just sent stay where you are"
                 }
                 choice("Spam", ParleyConfig::ads, ::spam) {
-                    description = "Player chat said twice by one player, or three times by anyone, within the hour. " +
+                    description = "What players say again and again. Twice by one player, or three times by anyone, within the hour. " +
                         "Numbers and signs don't count, so a changed price is still the same message"
-                }
-            }
-            section("History") {
-                custom("", 34, { g, x, y, _ ->
-                    val font = Minecraft.getInstance().font
-                    val u = Storage.usage()
-                    fun row(label: String, value: String, ry: Int) {
-                        g.drawString(font, label, x, ry, Theme.MUTED, false)
-                        g.drawString(font, value, x + 150, ry, Theme.TEXT, false)
-                    }
-                    if (Parley.account == null) {
-                        row("This account", "join a server to see it", y + 1)
-                    } else {
-                        row("This account", Storage.size(u.file), y + 1)
-                        row("Kept", "%,d chat lines · %,d DMs".format(u.chat, u.dms), y + 12)
-                    }
-                    row("All accounts", Storage.size(u.total), y + 23)
-                }) {
-                    keywords = listOf("size", "storage", "logs", "history", "database", "sqlite", "disk")
-                }
-                choice("Keep chat lines", ParleyConfig::chatKeepDays, listOf(0, 365, 90, 30, 7)) {
-                    name = ::days
-                    description = "Older ones go when you next join. DMs are kept always"
-                    keywords = listOf("logs", "history", "retention", "delete")
-                }
-                action("Delete chat lines", "Delete", {
-                    History.run { it.forget(Long.MAX_VALUE, dms = false) }
-                    ChatApp.clearHistory()
-                    Storage.stale()
-                }) {
-                    description = "This account's, all of them. DMs stay"
-                    confirm = true
-                }
-                action("Delete DMs too", "Delete", {
-                    History.run { it.forget(Long.MAX_VALUE, dms = true) }
-                    ChatApp.clearHistory()
-                    Storage.stale()
-                }) {
-                    description = "This account's chat lines and conversations, all of them. Open tabs stay"
-                    confirm = true
-                }
-                action("Where it's kept", "Open folder", { Game.open(Parley.dataRoot.toFile()) }) {
-                    description = "The game folder's parley/: a folder per account, history.db (SQLite) in each"
-                    keywords = listOf("logs", "history", "database", "sqlite")
                 }
             }
         }
 
         page("Look", PixelIcon.LOOK) {
             section {
+                note("The chat app is off: Chat › Chat app") { !Parley.config.chatApp }
                 choice("Style", ParleyConfig::chatLook, ::look) {
-                    description = "Chat app: over the screen, channels on the left, members on the right. Minecraft: " +
+                    description = "A chat app over the screen, or the game's own chat with more to it. Chat app: channels on the left, members on the right. Minecraft: " +
                         "the game's own chat, in its place, with tabs over the lines, faces, cards and menus"
                     shownIf = { Parley.config.chatApp }
                     keywords = listOf("theme", "preset", "vanilla", "discord", "integrated", "look")
                 }
             }
-            section("Open chat") {
-                choice("Messages", ParleyConfig::messageLayout, ::layout) {
-                    description = "Grouped: a player's messages in a row under their face, name and time. One line each: " +
-                        "the time, a small face and the name before every message, so more fit"
-                    shownIf = ::app
-                    keywords = listOf("compact", "cozy", "density", "irc")
+            section("Window") {
+                custom("", SCREEN_H, { g, x, y, w -> ChatFrame.preview(g, x, y + 2, w, SCREEN_H - 2) }) {
+                    shownIf = { Parley.config.chatApp }
+                    keywords = listOf("preview")
                 }
                 toggle("Open chat in a window", ParleyConfig::chatWindow) {
                     description = "Smaller, in the middle of the screen, the game around it not dimmed"
@@ -246,31 +222,80 @@ object ParleySettings {
                     shownIf = ::app
                     keywords = listOf("transparency", "see-through", "alpha")
                 }
+            }
+        }
+
+        page("Messages", PixelIcon.MESSAGES) {
+            section("In the open chat") {
+                note("The chat app is off: Chat › Chat app") { !Parley.config.chatApp }
+                note("Minecraft's style has the closed chat's lines: While playing") { Parley.config.chatApp && !app() }
+                custom("", PREVIEW_H, { g, x, y, w -> ChatApp.preview(g, x, y + 2, w, PREVIEW_H - 2) }) {
+                    shownIf = ::app
+                    keywords = listOf("preview", "messages", "time", "faces")
+                }
+                choice("Messages", ParleyConfig::messageLayout, ::layout) {
+                    description = "How a message and its sender are laid out. Grouped: a player's messages in a row under their name. Compact: a small face, " +
+                        "the text under the name, as wide as the chat. One line each: the name before every message"
+                    shownIf = ::app
+                    keywords = listOf("small", "cozy", "density", "irc", "slack")
+                }
+                choice("Time", ParleyConfig::messageTime, ::time) {
+                    description = "On hover: only for the message under the mouse"
+                    shownIf = ::app
+                    keywords = listOf("timestamp", "clock", "hour")
+                }
+                toggle("Faces by messages", ParleyConfig::messageFaces) {
+                    shownIf = ::app
+                    keywords = listOf("head", "avatar", "skin")
+                }
                 slider("Text size", ParleyConfig::textSize, 50..200) {
                     step = 5
                     format = ::percent
                     description = "The messages in the open chat app, of the game's text"
                     shownIf = ::app
                 }
+                slider("Name and face size", ParleyConfig::messageNameSize, 50..150) {
+                    step = 5
+                    format = ::percent
+                    description = "Beside the text's size. In one line each, up to 100%"
+                    shownIf = ::app
+                    keywords = listOf("head", "header", "avatar", "scale")
+                }
             }
-            section("While playing") {
+        }
+
+        page("While playing", PixelIcon.PLAYING) {
+            section("The closed chat") {
+                note("The chat app is off: Chat › Chat app") { !Parley.config.chatApp }
+                custom("", FEED_H, { g, x, y, w -> ChatApp.feedPreview(g, x, y + 2, w, FEED_H - 2) }) {
+                    shownIf = ::feed
+                    keywords = listOf("preview")
+                }
+                toggle("Compact chat", ParleyConfig::compactChat) {
+                    description = "The latest lines with a face for each player, fading as the chat's do"
+                    shownIf = { Parley.config.chatApp }
+                }
                 slider("Text size", ParleyConfig::compactSize, 0..200) {
                     step = 5
                     format = { if (it == 0) "Game's" else "$it%" }
                     description = "The compact chat's lines; at 0, the game's Chat Text Size"
+                    shownIf = ::feed
                 }
                 slider("Width", ParleyConfig::compactWidth, 0..400) {
                     step = 10
                     format = { if (it == 0) "Game's" else "$it px" }
                     description = "At 0, the game's chat width"
+                    shownIf = ::feed
                 }
                 slider("Lines", ParleyConfig::compactLines, 0..40) {
                     format = { if (it == 0) "Game's" else "$it" }
                     description = "At 0, as many as the game's chat height holds"
+                    shownIf = ::feed
                 }
                 slider("Lines stay for", ParleyConfig::compactSeconds, 2..60) {
                     format = { "$it s" }
                     description = "Before fading"
+                    shownIf = { Parley.config.chatApp && Parley.config.compactChat }
                 }
             }
         }
@@ -301,8 +326,8 @@ object ParleySettings {
                 }
                 toggle("Answer with the reply command", ParleyConfig::dmReplyWithR) {
                     sends()
-                    description = "In a player's tab, the server's reply command (/r) instead of /msg while they are who " +
-                        "you last talked with, where the server has one"
+                    description = "In a player's tab, /r instead of /msg. Only while they are who you last talked with, and where the " +
+                        "server has a reply command"
                     keywords = listOf("/r", "msg")
                 }
             }
@@ -530,8 +555,7 @@ object ParleySettings {
             section("DeepL") {
                 text("DeepL API key", ParleyConfig::deeplKey) {
                     online()
-                    description = "Without a local model, for Translate when you right-click a message; only that message " +
-                        "is sent. A free key: deepl.com/pro-api, DeepL API Free, 500,000 characters a month"
+                    description = "For Translate on a right-click, without a local model: only that message is sent. A free key: deepl.com/pro-api, DeepL API Free, 500,000 characters a month"
                     cleaner = { it.trim() }
                 }
             }
@@ -540,6 +564,53 @@ object ParleySettings {
                     description = "Words kept as they are, with what they mean, on top of the server's own"
                     hint = "is = island"
                     noun = "word"
+                }
+            }
+        }
+
+        page("History", PixelIcon.CLOCK) {
+            section {
+                custom("", 34, { g, x, y, _ ->
+                    val font = Minecraft.getInstance().font
+                    val u = Storage.usage()
+                    fun row(label: String, value: String, ry: Int) {
+                        g.drawString(font, label, x, ry, Theme.MUTED, false)
+                        g.drawString(font, value, x + 150, ry, Theme.TEXT, false)
+                    }
+                    if (Parley.account == null) {
+                        row("This account", "join a server to see it", y + 1)
+                    } else {
+                        row("This account", Storage.size(u.file), y + 1)
+                        row("Kept", "%,d chat lines · %,d DMs".format(u.chat, u.dms), y + 12)
+                    }
+                    row("All accounts", Storage.size(u.total), y + 23)
+                }) {
+                    keywords = listOf("size", "storage", "logs", "history", "database", "sqlite", "disk")
+                }
+                choice("Keep chat lines", ParleyConfig::chatKeepDays, listOf(0, 365, 90, 30, 7)) {
+                    name = ::days
+                    description = "Older ones go when you next join. DMs are kept always"
+                    keywords = listOf("logs", "history", "retention", "delete")
+                }
+                action("Delete chat lines", "Delete", {
+                    History.run { it.forget(Long.MAX_VALUE, dms = false) }
+                    ChatApp.clearHistory()
+                    Storage.stale()
+                }) {
+                    description = "This account's, all of them. DMs stay"
+                    confirm = true
+                }
+                action("Delete DMs too", "Delete", {
+                    History.run { it.forget(Long.MAX_VALUE, dms = true) }
+                    ChatApp.clearHistory()
+                    Storage.stale()
+                }) {
+                    description = "This account's chat lines and conversations, all of them. Open tabs stay"
+                    confirm = true
+                }
+                action("Where it's kept", "Open folder", { Game.open(Parley.dataRoot.toFile()) }) {
+                    description = "The game folder's parley/: a folder per account, history.db (SQLite) in each"
+                    keywords = listOf("logs", "history", "database", "sqlite")
                 }
             }
         }

@@ -23,6 +23,7 @@ import dev.parley.chat.DmTabs
 import dev.parley.chat.FilterSuggest
 import dev.parley.chat.Links
 import dev.parley.chat.Profiles
+import dev.parley.chat.SearchQuery
 import dev.parley.chat.Prompts
 import dev.parley.chat.ServerSenders
 import dev.parley.chat.Speakers
@@ -40,6 +41,7 @@ import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
+import net.minecraft.util.Mth
 import net.minecraft.world.entity.player.ChatVisiblity
 import java.time.Instant
 import java.time.ZoneId
@@ -63,9 +65,9 @@ object ChatApp {
      * A message as it came: [dm] for one sent or received, [at] when, [session] when the connection it came in
      * began (0 if not known: DMs from their store, history from before sessions were kept).
      */
-    class Msg(val component: Component, val tag: GuiMessageTag?, val at: Long, val reply: Boolean = false, val session: Long = 0) {
+    class Msg(val component: Component, val tag: GuiMessageTag?, val at: Long, val reply: Boolean = false, val session: Long = 0, line: ChatLine? = null) {
         val text: String = ChatFormatting.stripFormatting(component.string) ?: ""
-        val line: ChatLine? = ChatLine.parse(text)
+        val line: ChatLine? = line ?: ChatLine.parse(text)
         val dm get() = line != null && (line.dm || line.type == ChatLine.Type.SENT)
 
         /** A player's chat, not the server's own line, nor one from a sender marked as the server. */
@@ -200,10 +202,14 @@ object ChatApp {
     @JvmStatic
     fun opened(input: EditBox) {
         this.input = input
-        val box = FlatField(Minecraft.getInstance().font, 0, 0, SEARCH_W, 12, "Search")
+        val box = FlatField(Minecraft.getInstance().font, 0, 0, SEARCH_W, 12, "Search, from:")
         box.clearable = true
         box.setMaxLength(100)
-        box.setResponder { scroll = 0 }
+        box.setResponder {
+            scroll = 0
+            suggest(it)
+        }
+        suggestions = emptyList()
         search = box
         focusedBox = null
         MembersPanel.opened()
@@ -241,6 +247,18 @@ object ChatApp {
     @JvmStatic
     fun searchKey(key: Int, scan: Int, mods: Int): Boolean {
         val box = focusedBox ?: return false
+        if (box === search && suggestions.isNotEmpty()) {
+            when (key) {
+                InputConstants.KEY_UP, InputConstants.KEY_DOWN -> {
+                    picked = Math.floorMod(picked + if (key == InputConstants.KEY_UP) -1 else 1, suggestions.size)
+                    return true
+                }
+                InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER, InputConstants.KEY_TAB -> {
+                    complete(suggestions[picked])
+                    return true
+                }
+            }
+        }
         when (key) {
             InputConstants.KEY_ESCAPE -> if (box.value.isNotEmpty()) box.value = "" else focusBox(null)
             InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER, InputConstants.KEY_TAB -> focusBox(null)
@@ -266,13 +284,74 @@ object ChatApp {
         UserCards.closed()
         focusedBox = null
         search = null
+        suggestions = emptyList()
+        suggestionBox = null
         MembersPanel.closed()
         input = null
         scroll = 0
         clearSelection()
     }
 
-    private fun matches(m: Msg, q: String): Boolean = q.isBlank() || m.text.contains(q.trim(), ignoreCase = true)
+    /** What [username] goes by: it, your nick for them, the server's in the player list. */
+    private fun namesOf(username: String): List<String> = listOfNotNull(username, DmTabs.nick(username), NameColors.nickInList(username))
+
+    // ---- the search's `from:`: who it may mean, under its box
+
+    private const val SUGGESTIONS = 6
+    private const val SUGGESTION = 12
+
+    private var suggestions: List<SearchQuery.Person> = emptyList()
+    private var picked = 0
+
+    /** The list as last drawn: left, top, right, bottom; null while not shown. */
+    private var suggestionBox: IntArray? = null
+
+    /** Those who wrote in the open channel, the latest first. */
+    private fun suggest(query: String) {
+        picked = 0
+        suggestions = if (!query.contains("from:", ignoreCase = true)) {
+            emptyList()
+        } else {
+            val authors = channel().asReversed().mapNotNull { it.sender }.distinctBy { it.lowercase() }
+            SearchQuery.suggest(query, authors.map { SearchQuery.Person(it, namesOf(it) - it) }, SUGGESTIONS)
+        }
+    }
+
+    private fun complete(person: SearchQuery.Person) {
+        val box = search ?: return
+        box.value = SearchQuery.complete(box.value, person.username)
+    }
+
+    private fun suggestions(g: GuiGraphics, font: Font, x1: Int, mx: Int, my: Int) {
+        suggestionBox = null
+        if (!searchFocused || suggestions.isEmpty()) return
+        val labels = suggestions.map { p -> p.username to p.names.distinct().joinToString(", ") }
+        val wide = labels.maxOf { (name, also) -> font.width(name) + if (also.isEmpty()) 0 else font.width(also) + 8 }
+        val (_, _, right, under) = searchBox(x1)
+        val w = maxOf(SEARCH_W, wide + 20)
+        val x = right - w
+        val y = under + 2
+        suggestionBox = intArrayOf(x, y, right, y + suggestions.size * SUGGESTION)
+        g.pose().pushPose()
+        g.pose().translate(0f, 0f, 200f)
+        g.fill(x, y, right, y + suggestions.size * SUGGESTION, Theme.TOOLTIP)
+        for ((i, label) in labels.withIndex()) {
+            val (name, also) = label
+            val row = y + i * SUGGESTION
+            if (mx in x until right && my >= row && my < row + SUGGESTION) picked = i
+            if (i == picked) g.fill(x, row, right, row + SUGGESTION, Theme.HOVER)
+            Slots.face(g, name, x + 3, row + 2, 8)
+            g.drawString(font, NameColors.text(name, name, null, Theme.TEXT), x + 14, row + 2, Theme.TEXT, true)
+            if (also.isNotEmpty()) g.drawString(font, also, right - 4 - font.width(also), row + 2, Theme.FAINT, false)
+        }
+        g.pose().popPose()
+    }
+
+    /** Whether the mouse, in the frame's coordinates, is on the suggestions. */
+    private fun onSuggestions(mx: Double, my: Double): Boolean {
+        val box = suggestionBox ?: return false
+        return mx >= box[0] && mx < box[2] && my >= box[1] && my < box[3]
+    }
 
     // ---- focused: the pane
 
@@ -285,17 +364,12 @@ object ChatApp {
     private const val FIELD = FIELD_H + ChatFrame.GAP
     private const val COUNTER = 36
     private const val SEARCH_W = 110
-    private const val FACE = 16
-    private const val INDENT = 6 + FACE + 6
-
     /** A line's height: in the game's look, the game's own. */
     private val LINE get() = if (ChatFrame.inGame()) feedLine() else 10
-    private const val GROUP_GAP = 6
     private const val GROUP_MS = 5 * 60_000L
 
-    /** One line each: where the face goes, after the time, and the name after it. */
-    private const val COMPACT_FACE = 6 + 25
-    private const val COMPACT_NAME = COMPACT_FACE + 8 + 4
+    /** Times and ranks, of the text beside them. */
+    private const val SMALL = 0.75f
     private val TIME = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault())
 
     /**
@@ -311,26 +385,36 @@ object ChatApp {
         val name: String? = null,
         /** A muted player's, its text not shown until clicked. */
         val obscured: Boolean = false,
-        /** One line each: the time, face and name before the text, on its first line. */
-        val compact: Boolean = false,
         /** Where its text starts, from the pane's left. */
-        val textX: Int = INDENT,
-        /** The game's look: the whole line as the closed chat has it, only a face before it. */
-        val flat: Boolean = false,
+        val textX: Int,
+        /** Where its parts go; null in the game's look: the whole line as the closed chat has it, only a face before it. */
+        val columns: MessageColumns? = null,
         /** In the game's look, one more of the same player's in a DM: no face nor name again. */
         val more: Boolean = false,
     ) {
         private val lineHeight = LINE
         val top = if (divider) DIVIDER_H else 0
 
+        val flat get() = columns == null
+
+        /** The sender on a line of their own, over the text. */
+        val over = header && columns?.inline == false
+
+        /** A line the server left empty, for the room between two others. */
+        val blank = msg.text.isBlank()
+
         /** Where its own area starts, under its divider and a group's gap. */
-        val gap = if (header && !compact) GROUP_GAP else if (more) 1 else if (flat) feedGap() else 0
-        val height = top + (if (header && !compact) GROUP_GAP + 12 else 0) + lines.size * lineHeight +
-            (if (flat) gap else if (compact) 2 else 1)
+        val gap = if (over) columns!!.gap else if (more) 1 else if (flat) feedGap() else 0
+        val height = top + (if (over) gap + columns!!.header else 0) + lines.size * lineHeight +
+            (if (flat) gap else if (columns!!.inline) 2 else 1)
 
         /** Its parts as text: the name if it shows (0), then each line (1 on). */
         val parts: List<String> by lazy { listOf(if (header) name ?: "" else "") + lines.map(::plainOf) }
     }
+
+    /** [text] wrapped to [width]: an empty one is an empty line, as in the game's chat, where the font gives none. */
+    private fun wrap(font: Font, text: Component, width: Int): List<FormattedCharSequence> =
+        font.split(text, width).ifEmpty { listOf(FormattedCharSequence.EMPTY) }
 
     /** A muted player's message, until clicked. */
     private val MUTED_LINE: Component = Component.literal("Muted message · click to show").withStyle(Style.EMPTY.withColor(Theme.FAINT and 0xFFFFFF).withItalic(true))
@@ -367,7 +451,7 @@ object ChatApp {
     }
 
     /** A line as last drawn, to find what the mouse is on. */
-    private class Drawn(val msg: Msg, val seq: FormattedCharSequence, val x: Int, val y: Int, val part: Int, val text: String)
+    private class Drawn(val msg: Msg, val seq: FormattedCharSequence, val x: Int, val y: Int, val part: Int, val text: String, val scale: Float = 1f)
 
     /** Faces and names drawn, which open the player's card: in the laid-out coordinates. */
     private val nameHits = Hits()
@@ -413,13 +497,13 @@ object ChatApp {
         val key = listOf(
             tab, all.size, all.lastOrNull(), tab?.messages()?.lastOrNull(), DmTabs.pendingVersion, query, width, searching,
             Translate.version, translatedVersion, Parley.config.muted.hashCode(), Parley.config.muteMode, revealed.size,
-            Parley.config.messageLayout, ChatFrame.inGame(), LINE,
+            columns(), ChatFrame.inGame(), LINE,
         )
         if (key == cacheKey) return cache
         // a muted player's messages: kept, and hidden if the settings say so
         val hide = Parley.config.muteMode == ParleyConfig.MuteMode.HIDE
-        val compact = Parley.config.messageLayout == ParleyConfig.MessageLayout.COMPACT
-        val msgs = channel().filter { (!searching || matches(it, query)) && !(hide && mutedMsg(it)) }.takeLast(400)
+        val wanted = SearchQuery.parse(query)
+        val msgs = channel().filter { m -> (!searching || wanted.matches(m.text) { m.sender?.let(::namesOf).orEmpty() }) && !(hide && mutedMsg(m)) }.takeLast(400)
         val out = ArrayList<Block>(msgs.size)
         var prev: Msg? = null
         for ((m, times) in repeats(msgs)) {
@@ -442,29 +526,36 @@ object ChatApp {
                     }
                 }
                 val line = if (obscured) MUTED_LINE else times(Links.mark(said), times)
-                val lines = font.split(line, width - textX - COMPACT_PAD).toMutableList()
+                val lines = wrap(font, line, width - textX - COMPACT_PAD).toMutableList()
                 if (shownTranslated(m) && !obscured) lines += font.split(translation(m), width - textX - COMPACT_PAD)
                 val label = sender?.let { if (mine && direct) YOU else if (m.dm && !mine) DmTabs.nick(it) ?: it else it }
-                out += Block(m, false, lines, divider, label, obscured, compact = true, textX = textX, flat = true, more = direct && grouped)
+                out += Block(m, false, lines, divider, label, obscured, textX, more = direct && grouped)
                 prev = m
                 continue
             }
-            val body = if (obscured) MUTED_LINE else times(Links.mark(if (sender != null) body(m) else m.component), times)
-            val label = sender?.let { if (it.equals(Minecraft.getInstance().user.name, ignoreCase = true)) it else DmTabs.nick(it) ?: it }
-            // one line each: the text after the time, the face and the name, wrapped lines under its start
-            val textX = when {
-                !compact -> INDENT
-                label != null -> COMPACT_NAME + font.width(label) + 4
-                else -> COMPACT_NAME
-            }.coerceAtMost(width / 2)
-            val lines = font.split(body, width - textX - 6).toMutableList()
-            if (shownTranslated(m) && !obscured) lines += font.split(translation(m), width - textX - 6)
-            out += Block(m, sender != null && (compact || !grouped), lines, divider, label, obscured, compact, textX)
+            out += block(font, m, times, grouped, divider, obscured, width)
             prev = m
         }
         cache = out
         cacheKey = key
         return out
+    }
+
+    /** The settings' layout of a message. */
+    private fun columns() = Parley.config.let { MessageColumns(it.messageLayout, it.messageTime, it.messageFaces, it.messageNameSize) }
+
+    /** A message laid out in the app's look, [grouped] with the one before it, in a pane [width] wide. */
+    private fun block(font: Font, m: Msg, times: Int, grouped: Boolean, divider: Boolean, obscured: Boolean, width: Int): Block {
+        val sender = m.sender
+        val c = columns()
+        val body = if (obscured) MUTED_LINE else times(Links.mark(if (sender != null) body(m) else m.component), times)
+        val label = sender?.let { if (it.equals(Minecraft.getInstance().user.name, ignoreCase = true)) it else DmTabs.nick(it) ?: it }
+        // one line each: wrapped lines under the text's start, after the name
+        val textX = c.text(label?.let { Mth.ceil(font.width(it) * c.scale) }).coerceAtMost(width / 2)
+        val room = width - textX - c.right
+        val lines = wrap(font, body, room).toMutableList()
+        if (shownTranslated(m) && !obscured) lines += font.split(translation(m), room)
+        return Block(m, sender != null && (c.inline || !grouped), lines, divider, label, obscured, textX, c)
     }
 
     /**
@@ -476,7 +567,8 @@ object ChatApp {
         for (m in msgs) {
             val last = out.lastOrNull()
             if (last != null && last.first.text == m.text && last.first.dm == m.dm) {
-                out[out.size - 1] = m to last.second + 1
+                // empty lines in a row are one, not "(x2)"
+                out[out.size - 1] = m to if (m.text.isBlank()) 1 else last.second + 1
             } else {
                 out += m to 1
             }
@@ -637,9 +729,9 @@ object ChatApp {
                 g.fill(x0, HEADER, x0 + 2, bottom, ChatFrame.color())
             }
         } else {
-            ChatFrame.panel(g, x0, 0, x1, bottom)
-            // the input's box, as the game's text boxes: under the messages, on its own
-            Theme.well(g, x0, height - FIELD_H, x1 - x0, FIELD_H, if (input?.isFocused != false) Theme.TEXT else Theme.EDGE)
+            ChatFrame.messagePanel(g, x0, 0, x1, bottom)
+            // the input's box, on its own under the messages: its edge in the channel's color while it has the keys
+            Theme.well(g, x0, height - FIELD_H, x1 - x0, FIELD_H, if (input?.isFocused != false) ChatFrame.color() else Theme.EDGE)
         }
         header(g, font, x0, x1, tab, mx, my)
 
@@ -662,7 +754,6 @@ object ChatApp {
         g.pose().scale(textScale, textScale, 1f)
         g.pose().translate(-x0.toFloat(), -bottom.toFloat(), 0f)
         var y = bottom - 4 + scroll
-        val me = Minecraft.getInstance().user.name
         for (b in blocks.asReversed()) {
             y -= b.height
             if (y > bottom) continue
@@ -671,81 +762,9 @@ object ChatApp {
             if (b.divider) divider(g, font, m, x0, right, y)
             // the message under its divider
             val y = y + b.top
-            var ly = y
-            if (b.flat) {
-                ly += b.gap
-                flat(g, font, b, x0, ly)
-            } else if (b.compact) {
-                // one line each: the time, then the face and name before the text, on its first line
-                Theme.big(g, font, TIME.format(Instant.ofEpochMilli(m.at)), x0 + 6f, ly + 1.5f, Theme.FAINT, 0.75f, true)
-                val sender = m.sender
-                if (b.header && sender != null) {
-                    val label = b.name ?: sender
-                    val nx = x0 + COMPACT_NAME
-                    Slots.face(g, sender, x0 + COMPACT_FACE, ly, 8)
-                    val nameSeq = Component.empty().withStyle(nameStyle(m, sender)).append(NameColors.text(sender, label, m.component)).visualOrderText
-                    highlight(g, font, m, 0, label, nx, ly)
-                    g.drawString(font, nameSeq, nx, ly, Theme.TEXT, true)
-                    drawn += Drawn(m, nameSeq, nx, ly, 0, label)
-                    nameHits.add(x0 + COMPACT_FACE, ly, 8, 8) { UserCards.open(sender) }
-                    nameHits.add(nx, ly, font.width(label), 9) { UserCards.open(sender) }
-                    senders += intArrayOf(x0 + COMPACT_FACE, ly - 1, nx + font.width(label), ly + 9) to sender
-                }
-            } else if (b.header) {
-                ly += GROUP_GAP
-                val sender = m.sender!!
-                Slots.face(g, sender, x0 + 6, ly + 1, FACE)
-                val label = b.name ?: sender
-                var nx = x0 + INDENT
-                // the name keeps the hover the server gave it, which the body drops with its prefix; a click opens their card
-                val name = Component.empty().withStyle(nameStyle(m, sender)).append(NameColors.text(sender, label, m.component))
-                val nameSeq = name.visualOrderText
-                highlight(g, font, m, 0, label, nx, ly + 1)
-                g.drawString(font, nameSeq, nx, ly + 1, Theme.TEXT, true)
-                drawn += Drawn(m, nameSeq, nx, ly + 1, 0, label)
-                nameHits.add(x0 + 6, ly + 1, FACE, FACE) { UserCards.open(sender) }
-                nameHits.add(nx, ly, font.width(label), 10) { UserCards.open(sender) }
-                senders += intArrayOf(x0 + 6, ly, nx + font.width(label), ly + 10) to sender
-                nx += font.width(label) + 4
-                Vibes.get(sender)?.let { v ->
-                    g.drawString(font, v.mark, nx, ly + 1, v.color, true)
-                    nx += font.width(v.mark) + 4
-                }
-                m.line?.rank?.let { rank ->
-                    val r = ChatFormatting.stripFormatting(rank)!!.replace("[", "").replace("]", "").trim()
-                    if (r.isNotEmpty()) {
-                        Theme.big(g, font, r, nx.toFloat(), ly + 2.5f, Theme.FAINT, 0.75f, true)
-                        nx += (font.width(r) * 0.75f).toInt() + 4
-                    }
-                }
-                Theme.big(g, font, TIME.format(Instant.ofEpochMilli(m.at)), nx.toFloat(), ly + 2.5f, Theme.FAINT, 0.75f, true)
-                ly += 12
-            } else if (m.sender == null) {
-                // the server's lines: a mark where a face would be
-                g.fill(x0 + 13, ly + 3, x0 + 15, ly + 5, Theme.FAINT)
-            }
             areas += Area(m, y + b.gap, y + b.height - b.top)
-            val hoveredBlock = lmx in x0 until right && lmy >= y && lmy < y + b.height - b.top
-            if (hoveredBlock && !PopupMenu.isOpen()) g.fill(x0, y + b.gap, right, y + b.height - b.top, Theme.HOVER)
-            if (hoveredBlock && !b.header && !b.compact && m.sender != null) {
-                Theme.big(g, font, TIME.format(Instant.ofEpochMilli(m.at)), x0 + 4f, ly + 2f, Theme.FAINT, 0.6f, true)
-            }
-            for ((i, seq) in b.lines.withIndex()) {
-                val text = b.parts[i + 1]
-                val ty = if (b.flat) ly + (LINE - 8) / 2 else ly
-                highlight(g, font, m, i + 1, text, x0 + b.textX, ty)
-                g.drawString(font, seq, x0 + b.textX, ty, Theme.TEXT, true)
-                drawn += Drawn(m, seq, x0 + b.textX, ly, i + 1, text)
-                ly += LINE
-            }
-            // when it was said, at its end, only while the mouse is on it: the game's chat has no times
-            if (b.flat && hoveredBlock && !PopupMenu.isOpen()) {
-                val time = TIME.format(Instant.ofEpochMilli(m.at))
-                val tw = (font.width(time) * 0.75f).toInt() + 6
-                val ty = y + b.gap
-                g.fill(right - tw, ty, right, ty + LINE, Theme.TOOLTIP)
-                Theme.big(g, font, time, right - tw + 3f, ty + (LINE - 6) / 2f, Theme.MUTED, 0.75f, false)
-            }
+            val hovered = lmx in x0 until right && lmy >= y && lmy < y + b.height - b.top && !PopupMenu.isOpen()
+            message(g, font, b, x0, right, y, hovered)
         }
         g.pose().popPose()
         if (blocks.isEmpty()) {
@@ -764,8 +783,9 @@ object ChatApp {
             g.fill(bx, bottom - 14, bx + w, bottom - 2, Theme.TOOLTIP)
             g.drawString(font, text, bx + 4, bottom - 12, Theme.YELLOW, true)
         }
+        suggestions(g, font, x1, mx, my)
         g.pose().popPose()
-        if (!PopupMenu.isOpen()) {
+        if (!PopupMenu.isOpen() && !onSuggestions(mx.toDouble(), my.toDouble())) {
             // on a name or face, their small card under it in place of the server's text; not while selecting
             val hit = senders.lastOrNull { (r, _) -> sx(mx.toDouble()) >= r[0] && sx(mx.toDouble()) < r[2] && sy(my.toDouble()) >= r[1] && sy(my.toDouble()) < r[3] }
             if (hit != null) {
@@ -784,6 +804,164 @@ object ChatApp {
                 }
             }
         }
+    }
+
+    /** A message at [y], its divider aside, from [x0] to [right]: its sender, its text, its time. */
+    private fun message(g: GuiGraphics, font: Font, b: Block, x0: Int, right: Int, y: Int, hovered: Boolean) {
+        val m = b.msg
+        val c = b.columns
+        val start = y + b.gap
+        if (hovered) g.fill(x0, start, right, y + b.height - b.top, Theme.HOVER)
+        var ly = start
+        // whether its time is shown whatever the mouse is on: on headers, and on every line in one line each
+        var timed = false
+        if (c == null) {
+            flat(g, font, b, x0, ly)
+        } else {
+            val end = if (b.header) sender(g, font, b, c, x0, ly) else x0 + MessageColumns.PAD
+            timed = c.time != ParleyConfig.MessageTime.HOVER && (b.over || c.inline) && !b.blank
+            if (timed) {
+                val time = TIME.format(Instant.ofEpochMilli(m.at))
+                // on a header, of its size; before or after a line of text, of the text's
+                val scale = SMALL * if (c.inline) 1f else c.scale
+                val tx = when {
+                    c.time == ParleyConfig.MessageTime.RIGHT -> right - MessageColumns.PAD - font.width(time) * scale
+                    c.inline -> (x0 + MessageColumns.PAD).toFloat()
+                    else -> end.toFloat()
+                }
+                Theme.big(g, font, time, tx, ly + (if (c.layout == ParleyConfig.MessageLayout.GROUPED) 1f else 0f) + 2 * scale, Theme.FAINT, scale, true)
+            }
+            // the server's lines: a mark where a face would be
+            if (m.sender == null && !b.blank && c.faces && c.layout == ParleyConfig.MessageLayout.GROUPED) g.fill(x0 + 13, ly + 3, x0 + 15, ly + 5, Theme.FAINT)
+            if (b.over) ly += c.header
+        }
+        for ((i, seq) in b.lines.withIndex()) {
+            val text = b.parts[i + 1]
+            val ty = if (b.flat) ly + (LINE - 8) / 2 else ly
+            highlight(g, font, m, i + 1, text, x0 + b.textX, ty)
+            g.drawString(font, seq, x0 + b.textX, ty, Theme.TEXT, true)
+            drawn += Drawn(m, seq, x0 + b.textX, ly, i + 1, text)
+            ly += LINE
+        }
+        // when it was said, at its end, only while the mouse is on it: where nothing else says
+        if (hovered && !timed && !b.blank) {
+            val time = TIME.format(Instant.ofEpochMilli(m.at))
+            val tw = (font.width(time) * SMALL).toInt() + 6
+            g.fill(right - tw, start, right, start + LINE, Theme.TOOLTIP)
+            Theme.big(g, font, time, right - tw + 3f, start + (LINE - 6) / 2f, Theme.MUTED, SMALL, false)
+        }
+    }
+
+    /** A message's sender at [y]: the face, the name, and over the text what else a header has. Gives where it ends. */
+    private fun sender(g: GuiGraphics, font: Font, b: Block, c: MessageColumns, x0: Int, y: Int): Int {
+        val m = b.msg
+        val sender = m.sender ?: return x0 + c.name
+        val label = b.name ?: sender
+        val scale = c.scale
+        val fx = x0 + c.face
+        val nx = x0 + c.name
+        // beside a big face the name is a pixel lower; smaller before its text, it stands on the text's line
+        val ny = y + if (c.layout == ParleyConfig.MessageLayout.GROUPED) 1 else if (c.inline) (7 * (1 - scale)).toInt() else 0
+        if (c.faces) {
+            Slots.face(g, sender, fx, ny, c.faceSize)
+            nameHits.add(fx, ny, c.faceSize, c.faceSize) { UserCards.open(sender) }
+        }
+        // the name keeps the hover the server gave it, which the body drops with its prefix; a click opens their card
+        val name = Component.empty().withStyle(nameStyle(m, sender)).append(NameColors.text(sender, label, m.component)).visualOrderText
+        val nw = Mth.ceil(font.width(label) * scale)
+        val nh = Mth.ceil(9 * scale)
+        highlight(g, font, m, 0, label, nx, ny, scale)
+        g.pose().pushPose()
+        g.pose().translate(nx.toFloat(), ny.toFloat(), 0f)
+        g.pose().scale(scale, scale, 1f)
+        g.drawString(font, name, 0, 0, Theme.TEXT, true)
+        g.pose().popPose()
+        drawn += Drawn(m, name, nx, ny, 0, label, scale)
+        nameHits.add(nx, ny, nw, nh) { UserCards.open(sender) }
+        senders += intArrayOf(fx, y, nx + nw, ny + nh) to sender
+        var x = nx + nw + 4
+        if (c.inline) return x
+        Vibes.get(sender)?.let { v ->
+            Theme.big(g, font, v.mark, x.toFloat(), ny.toFloat(), v.color, scale, true)
+            x += Mth.ceil(font.width(v.mark) * scale) + 4
+        }
+        val rank = m.line?.rank?.let { ChatFormatting.stripFormatting(it)!!.replace("[", "").replace("]", "").trim() }
+        if (!rank.isNullOrEmpty()) {
+            val small = SMALL * scale
+            Theme.big(g, font, rank, x.toFloat(), ny + 2 * small, Theme.FAINT, small, true)
+            x += Mth.ceil(font.width(rank) * small) + 4
+        }
+        return x
+    }
+
+    /** The settings' preview: a few made-up messages as the open chat lays them out now, as many as fit in [height]. */
+    fun preview(g: GuiGraphics, x: Int, y: Int, width: Int, height: Int) {
+        val font = Minecraft.getInstance().font
+        g.fill(x, y, x + width, y + height, Theme.PANEL)
+        // at the messages' text size, as the chat has them
+        val scale = Parley.config.textSize.coerceIn(50, 200) / 100f
+        val w = (width / scale).toInt()
+        val h = (height / scale).toInt()
+        g.pose().pushPose()
+        g.pose().translate(x.toFloat(), y.toFloat(), 0f)
+        g.pose().scale(scale, scale, 1f)
+        var ly = 4
+        var prev: String? = null
+        for (m in samples) {
+            val b = block(font, m, 1, prev != null && prev == m.sender, divider = false, obscured = false, width = w)
+            if (ly + b.height > h) break
+            message(g, font, b, 0, w, ly, hovered = false)
+            ly += b.height
+            prev = m.sender
+        }
+        g.pose().popPose()
+        // not the chat's: nothing here to click or select
+        drawn.clear()
+        nameHits.clear()
+        senders.clear()
+    }
+
+    /** The settings' preview of the closed chat: the same messages as it shows them, at the bottom left of [height] of the game. */
+    fun feedPreview(g: GuiGraphics, x: Int, y: Int, width: Int, height: Int) {
+        val font = Minecraft.getInstance().font
+        ChatFrame.backdrop(g, x, y, width, height)
+        val scale = feedScale()
+        val w = minOf(feedWidth(), (width / scale).toInt())
+        val room = (height / scale).toInt()
+        val lineH = feedLine()
+        val game = ChatFrame.gameLook()
+        val most = Parley.config.compactLines.let { if (it > 0) it else Minecraft.getInstance().gui.chat.linesPerPage }
+        // from the newest up: each line, and whether its message's face goes by it
+        val rows = ArrayList<Triple<FormattedCharSequence, Msg, Boolean>>()
+        for (m in samples.asReversed()) {
+            val parts = wrap(font, feedLine(m), w - feedIndent(m) - COMPACT_PAD)
+            for ((i, seq) in parts.withIndex().reversed()) rows += Triple(seq, m, i == 0)
+        }
+        val shown = rows.take(minOf(most, maxOf(1, (room - COMPACT_PAD * 2) / lineH)))
+        val h = shown.size * lineH + COMPACT_PAD * 2
+        g.pose().pushPose()
+        g.pose().translate(x.toFloat(), (y + height).toFloat(), 0f)
+        g.pose().scale(scale, scale, 1f)
+        g.fill(0, -h, w, 0, if (game) ChatFrame.gameBack() else Theme.PANEL)
+        var ly = -COMPACT_PAD
+        for ((seq, m, first) in shown) {
+            ly -= lineH
+            if (first) m.sender?.let { Slots.face(g, it, feedFace(), ly + (lineH - 8) / 2, 8) }
+            g.drawString(font, seq, feedIndent(m), ly + (lineH - 8) / 2, Theme.TEXT, game)
+        }
+        g.pose().popPose()
+    }
+
+    private val samples: List<Msg> by lazy {
+        val at = java.time.LocalDate.now().atTime(10, 14).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        fun said(name: String, text: String, minute: Int) =
+            Msg(Component.literal("$name: $text"), null, at + minute * 60_000L, line = ChatLine(ChatLine.Type.CHAT, name, null, text, false))
+        listOf(
+            said("Notch", "Anyone selling oak logs?", 0),
+            said("Notch", "I need three stacks", 0),
+            said(Minecraft.getInstance().user.name, "I have plenty, come to my island and take what you need from the chests by the door", 1),
+            Msg(Component.literal("You have no new mail.").withStyle(ChatFormatting.GOLD), null, at + 120_000L),
+        )
     }
 
     /** The game's look, a message's own beside its text: its channel's stripe, the sender's face, its name to hover and click. */
@@ -898,7 +1076,7 @@ object ChatApp {
         val y = sy(my)
         // the last that starts before the mouse: a name and its message's text can share a line
         val d = drawn.lastOrNull { y >= it.y && y < it.y + LINE && x >= it.x } ?: return null
-        return Game.styleAt(font, d.seq, (x - d.x).toInt())
+        return Game.styleAt(font, d.seq, ((x - d.x) / d.scale).toInt())
     }
 
     private fun msgAt(my: Double): Msg? {
@@ -1053,6 +1231,12 @@ object ChatApp {
         // in the frame's coordinates, as the mouse given
         val width = ChatFrame.w
         val height = ChatFrame.h
+        // a suggestion for the search's `from:`, over whatever is under it
+        val list = suggestionBox
+        if (list != null && onSuggestions(mx, my)) {
+            suggestions.getOrNull((my.toInt() - list[1]) / SUGGESTION)?.let(::complete)
+            return true
+        }
         val (sx0, sy0, sx1, sy1) = searchBox(right(width))
         if (searchShown() && mx >= sx0 && mx < sx1 && my >= sy0 && my < sy1) {
             focusSearch(true)
@@ -1139,11 +1323,11 @@ object ChatApp {
     }
 
     /** Under a part's text where it is selected: the selection's color. */
-    private fun highlight(g: GuiGraphics, font: Font, m: Msg, part: Int, text: String, x: Int, y: Int) {
+    private fun highlight(g: GuiGraphics, font: Font, m: Msg, part: Int, text: String, x: Int, y: Int, scale: Float = 1f) {
         val r = selectedRange(m, part, text.length) ?: return
-        val x0 = x + font.width(text.substring(0, r.first))
-        val x1 = x + font.width(text.substring(0, r.last + 1))
-        g.fill(x0, y - 1, x1, y + 9, Theme.alpha(Theme.ACCENT, 0x70))
+        val x0 = x + (font.width(text.substring(0, r.first)) * scale).toInt()
+        val x1 = x + Mth.ceil(font.width(text.substring(0, r.last + 1)) * scale)
+        g.fill(x0, y - 1, x1, y + Mth.ceil(9 * scale), Theme.alpha(Theme.ACCENT, 0x70))
     }
 
     /** The place in the text at the mouse; with [nearest], the closest line's when between lines. */
@@ -1154,7 +1338,7 @@ object ChatApp {
         val d = line.lastOrNull { x >= it.x - 2 } ?: (if (nearest) line.firstOrNull() else null)
             ?: if (nearest) drawn.minByOrNull { kotlin.math.abs(it.y + 4 - y) } else null
         d ?: return null
-        val dx = x - d.x
+        val dx = (x - d.x) / d.scale
         var char = 0
         while (char < d.text.length && font.width(d.text.substring(0, char + 1)) - font.width(d.text[char].toString()) / 2.0 < dx) char++
         return Pos(d.msg, d.part, char)
@@ -1283,7 +1467,7 @@ object ChatApp {
         // the newest at the bottom, a long one's first lines left out if they don't fit
         val rows = ArrayList<Triple<FormattedCharSequence, Msg, Boolean>>()
         for ((m, times) in repeats(recent.asReversed()).asReversed()) {
-            val parts = font.split(times(feedLine(m), times), feedWidth() - feedIndent(m) - COMPACT_PAD)
+            val parts = wrap(font, times(feedLine(m), times), feedWidth() - feedIndent(m) - COMPACT_PAD)
             for ((i, seq) in parts.withIndex().reversed()) if (rows.size < max) rows += Triple(seq, m, i == 0)
         }
         if (rows.isEmpty()) return
@@ -1429,7 +1613,7 @@ object ChatApp {
             // a DM's or a channel's lines tinted in its color, a channel's more faintly; Global's are plain
             val tint = edge?.let { Theme.alpha(it, ((if (m.dm) 0x24 else 0x18) * fade).toInt()) }
             val room = feedWidth() - textX - COMPACT_PAD
-            val parts = font.split(times(feedLine(m), times), room) + (if (shownTranslated(m)) font.split(translation(m), room) else emptyList())
+            val parts = wrap(font, times(feedLine(m), times), room) + (if (shownTranslated(m)) font.split(translation(m), room) else emptyList())
             val gap = feedGap()
             if (lines in 1 until maxLines && gap > 0) {
                 y -= gap

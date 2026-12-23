@@ -42,7 +42,7 @@ object ChatTabBar {
     private const val GLOBAL = "Global"
 
     /** The sidebar's width while chatting. */
-    private const val SIDE = 96
+    internal const val SIDE = 96
 
     /** Room left at the screen's bottom for the input line. */
     private const val INPUT = 16
@@ -280,14 +280,19 @@ object ChatTabBar {
     private fun row(g: GuiGraphics, font: Font, row: Row, open: Boolean, hovered: Boolean) {
         val tab = row.tab
         val y = row.y
-        // the open one as the game's lists show a picked row
-        if (open) Theme.well(g, 3, y - 1, SIDE - 6, ROW + 1)
+        // the open one raised, a bar of its color on its left; the one under the mouse lighter
+        if (open) {
+            g.fill(3, y - 1, SIDE - 3, y + ROW, Theme.RAISED)
+            g.fill(3, y - 1, 5, y + ROW, ChatFrame.color())
+        } else if (hovered) {
+            g.fill(3, y - 1, SIDE - 3, y + ROW, Theme.HOVER)
+        }
         val count = DmTabs.unread(tab)
         val unread = count > 0
         val player = tab != null && !tab.isCustom
         val online = player && DmTabs.isOnline(tab!!.name)
         val color = when {
-            hovered -> Theme.LIT
+            hovered -> Theme.TEXT
             // a player in the player list's color, open or not: the badge says what is unread
             player -> NameColors.tab(tab!!.name) ?: Theme.MUTED
             open -> Theme.TEXT
@@ -303,12 +308,12 @@ object ChatTabBar {
         }
         val textX: Int
         if (player) {
-            PlayerRows.face(g, tab!!.name, 6, y + 2, FACE, online)
-            if (Parley.config.dmOnlineDots && online) onlineDot(g, 6 + FACE - 2, y + FACE, true)
-            textX = 6 + FACE + 5
+            PlayerRows.face(g, tab!!.name, 7, y + 2, FACE, online)
+            if (Parley.config.dmOnlineDots && online) onlineDot(g, 7 + FACE - 2, y + FACE, true)
+            textX = 7 + FACE + 5
         } else {
-            mark(g, font, tab, 6, y + 2, if (hovered) Theme.LIT else DmTabs.color(tab) ?: Theme.MUTED)
-            textX = 19
+            mark(g, font, tab, 7, y + 2, DmTabs.color(tab) ?: if (open || hovered) Theme.TEXT else Theme.MUTED)
+            textX = 20
         }
         // a favorite: a small yellow star after the name
         val star = player && DmTabs.isFavorite(tab!!)

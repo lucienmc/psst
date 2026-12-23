@@ -30,7 +30,7 @@ import net.minecraft.world.scores.PlayerTeam
  * profile takes its place ([ProfileView]), as Discord's.
  */
 object MembersPanel {
-    private const val WIDE = 110
+    internal const val WIDE = 110
 
     /** A DM tab's profile, where there is room. */
     private val PROFILE = ProfileView.Mode.SIDE.width

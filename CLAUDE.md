@@ -50,7 +50,9 @@ Brand, design system and conventions: https://claude.ai/artifact/6RqCf1CHdVzaHbA
 - Menus stay short: what is about a player goes on their card (`ProfileView`), not in menus.
 - Settings: features that only add information start on; anything that sends a command, a sound or a
   notification starts off, and carries its tag in `ParleySettings` (`sends()`: a command or chat; `alerts()`: a
-  sound, toast or notification; `online()`: text off this computer). Pages stay by topic. Labels say what you see.
+  sound, toast or notification; `online()`: text off this computer). Pages stay by topic. Labels say what you see. A row
+  shows only its description's first sentence, the rest on hover: what matters most goes first. How something looks gets a
+  preview, drawn by the code that draws the real thing (`ChatApp.preview`, `feedPreview`, `ChatFrame.preview`).
 - New code in Kotlin, ktlint_official style, `java`/`javax`/`kotlin` imports last. Nothing runs ktlint in the build
   yet, and the code is written to about 160 columns, so only follow its non-wrapping rules (import order, one
   KDoc per declaration, blank line before a commented declaration).
@@ -96,23 +98,26 @@ Brand, design system and conventions: https://claude.ai/artifact/6RqCf1CHdVzaHbA
   DM's tab they are without who it is to; out of Global, Global's latest lines are over the tabs (`ChatApp.peek`). Black as the
   game's options say (`gameBack`), text with its shadow, cards and menus as the game's tooltips (`Theme.tooltip`), no
   accent.
-- **Two message layouts** (`messageLayout`): grouped (a header with face, name, rank and time over a sender's run of
-  messages) or one line each (time, small face and name before every message, the text's wrapped lines under its
-  start). A `Block` knows which, where its text starts (`textX`) and its area's top (`gap`).
+- **Message layouts** (`messageLayout`): grouped (a header with face, name and rank over a sender's run of messages),
+  compact (`SMALL`: a small face, the text under the name at the pane's left) or one line each (`COMPACT`: the name before every message, wrapped
+  lines under the text's start). With where the time is (`messageTime`) faces or not (`messageFaces`) and the sender's size (`messageNameSize`), they make the
+  `MessageColumns`: change where things go there. `ChatApp.message` draws one, for the chat and the settings' preview.
+  An empty line is kept as one line (`ChatApp.wrap`): the font wraps it to none.
 - **Coordinates.** The app's columns are laid out as if the frame were the whole screen and drawn translated by
   `ChatFrame.x/y` (the frame is a centered window when `chatWindow` is on). `ChatApp`, `ChatTabBar` and
   `MembersPanel` get frame coordinates; cards, menus and the palette work in screen coordinates. `ChatApp` also
   scales its messages by the text size from the pane's bottom left: `sx`/`sy` map the mouse in, `screenX`/`screenY`
   map back out. Scissors take screen coordinates whatever the pose (`ChatFrame.scissor`).
-- **The app's own look** follows the game's menus: black see-through columns (`ChatFrame.panel`) a gap apart over the
-  dimmed game, text with its shadow, the open channel as the game's lists pick a row (`Theme.well`), the input a text
-  box of its own, unread counts yellow, channels by icon or letter (`ChatTabBar.mark`). `Theme.gameLook` is on while the
-  chat app is open, in either look, for the controls Pane draws. No accent, no greys of Pane's.
+- **The app's own look** is flat and dark over the dimmed game: see-through columns (`ChatFrame.panel`) a gap apart, no
+  outlines, text with its shadow, the open channel's row raised with a bar of its color, unread counts yellow, channels by
+  icon or letter (`ChatTabBar.mark`). Only the message window says what is open by its color (`ChatFrame.messagePanel`: a
+  tint and a bar along its top; the input's edge); the lists stay neutral. `Theme.gameLook` is on while the chat app is
+  open, in either look, for the controls Pane draws. No accent.
 - **Snapped lists** (`chatWindowSnap`): the channels and the members at the screen's sides, the window only the messages.
   Both are drawn, clicked and scrolled between `ChatFrame.lists()` and `messages()`, which give them the screen as
   their frame; anything else asking `ChatFrame.x/y/w/h` gets the window.
 - **Channels** have an icon (`ChannelIcon`: one of Pane's or an item) or a letter, and an order (`ChannelOrder`), dragged
-  in the sidebar or the strip: a channel opens on letting go, not on the press. The open one's color tints the columns.
+  in the sidebar or the strip: a channel opens on letting go, not on the press. The open one's color tints the message window.
 - **Layers.** Drawn in this order, later on top: message pane, sidebar, members list, the docked card, the hover
   card, a link's card, the popup menu, the palette. Overlays also translate z (the game's completion list 300, cards, menus and palette 400, the player list 500)
   so depth testing keeps them over anything drawn after them.

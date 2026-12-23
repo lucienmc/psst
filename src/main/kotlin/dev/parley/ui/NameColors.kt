@@ -43,6 +43,13 @@ object NameColors {
         return tab ?: line
     }
 
+    /** The nick the server shows [name] by in the player list ("[Ultra] Inoccicicle"), null for none. */
+    fun nickInList(name: String): String? {
+        val plain = ChatFormatting.stripFormatting(shown(name)?.string ?: return null)?.trim() ?: return null
+        if (plain.contains(name, ignoreCase = true)) return null
+        return plain.substringAfterLast("] ").trim().ifEmpty { null }
+    }
+
     /** Each letter's color of [name] in the player list now; null if they aren't in it. */
     fun inList(name: String): IntArray? = shown(name)?.let { listColors(it, name) }
 

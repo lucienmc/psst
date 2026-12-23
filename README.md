@@ -13,8 +13,9 @@ Client-side, Fabric. Built for Minecraft 1.19.2, 1.20.1, 1.21.1, 1.21.11 and 26.
   (a `[L]` prefix for local chat, a minigame's lines), and a tab per player you talk with. Unread counts, online
   dots, favorites. Ctrl+Space jumps anywhere by typing, Ctrl+Tab and Ctrl+1 to 9 switch tabs.
 - **Messages as a chat app shows them.** Faces, names in their rank's color, times, a divider between sessions.
-  Grouped under each sender, or one line each. Links are underlined and open on a click;
-  hover one to see the address it really opens. Select text across messages and copy it, Ctrl+F searches the channel.
+  Grouped under each sender, compact, or one line each; times and faces where you want them. Links are
+  underlined and open on a click; hover one to see the address it really opens. Select text across messages and copy
+  it, Ctrl+F searches the channel, `from:name` by who wrote it.
 - **Two looks.** A chat app over the screen, or Minecraft: the game's own chat in its own place, with tabs, faces,
   cards and menus added. Settings › Look › Style.
 - **Players.** The members list groups who is online by rank, with ping. Hover a name for a small card, click for the

@@ -36,9 +36,10 @@ it, and a compact feed shows the latest lines while you play.
 - **Ctrl+Space** jumps to any channel or player by typing. **Ctrl+Tab** and **Ctrl+1 to 9** switch tabs.
 
 ### Messages
-- Grouped under each sender with their face, or one line each to fit more.
+- Grouped under each sender with their face, compact with the text under the name, or one line each to fit more; times by the name, at
+  the right or on hover.
 - Two styles: a chat app over the screen, or the game's own chat in its place with tabs over it (Settings › Look).
-- Links are underlined, and hovering one shows the address it really opens. Select text across messages and copy it. **Ctrl+F** searches the channel.
+- Links are underlined, and hovering one shows the address it really opens. Select text across messages and copy it. **Ctrl+F** searches the channel; `from:name` finds what one player wrote, completing nicks to usernames.
 - Each session starts with a divider, so you can tell today from yesterday.
 
 ### Players
