@@ -23,6 +23,9 @@ object History {
     var server = ""
         private set
 
+    /** The address connected to when [server] was told: packs read again while on it don't move the history. */
+    private var address: String? = null
+
     const val FILE = "history.db"
 
     /**
@@ -31,9 +34,13 @@ object History {
      */
     fun tick() {
         val uuid = Psst.account
-        if (uuid == null || Minecraft.getInstance().connection == null) return
-        val here = DmTabs.scope().removeSuffix(":25565")
+        val mc = Minecraft.getInstance()
+        if (uuid == null || mc.connection == null) return
+        val connected = mc.currentServer?.ip?.lowercase().orEmpty()
         val opened = uuid != account
+        if (!opened && connected == address) return
+        address = connected
+        val here = DmTabs.scope().removeSuffix(":25565")
         if (!opened && here == server) return
         // what waits to be written is the last server's
         ChatHistory.save()
