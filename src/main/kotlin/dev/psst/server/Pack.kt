@@ -2,6 +2,7 @@ package dev.psst.server
 
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
+import dev.psst.api.Scope
 import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
@@ -23,6 +24,8 @@ class Pack(
     val from: String?,
     /** A hash of all its files, to tell when it changed. */
     val digest: String,
+    /** Its server.json as written, to be read in the settings; null without one. */
+    val server: String? = null,
 ) {
     /** `pack.json`. */
     class Manifest(
@@ -33,7 +36,7 @@ class Pack(
         /** The pack format it is written for. */
         var format: Int = FORMAT,
         var version: String = "",
-        /** Parts of the address it is for ("skyblock.net"), any of them. */
+        /** Parts of the address it is for ("skyblock.net"), any of them; [EVERYWHERE] among them for every server. */
         var addresses: List<String> = emptyList(),
         /** What its scripts ask to do: "send" (commands and chat), "notify" (a line only you see). */
         var permissions: List<String> = emptyList(),
@@ -42,10 +45,23 @@ class Pack(
     val id get() = manifest.id
     val name get() = manifest.name.ifBlank { manifest.id }
 
-    /** Whether it is for a server by its [address], lowercased. */
-    fun matches(address: String): Boolean = manifest.addresses.any { it.isNotBlank() && it.lowercase() in address }
+    /**
+     * For every server and singleplayer. What tells one server's chat from another's (its formats, commands,
+     * channels) isn't taken from such a pack: its filters, replacements, menus, prompts and scripts are.
+     */
+    val global get() = EVERYWHERE in manifest.addresses
+
+    /** Whether it is for a server by its [address], lowercased; null while not on one. */
+    fun matches(address: String?): Boolean =
+        global || address != null && manifest.addresses.any { it.isNotBlank() && it.lowercase() in address }
+
+    /** Where what it registers applies; nowhere for one with no address. */
+    val scope get() = if (global) Scope.EVERYWHERE else Scope(manifest.addresses.ifEmpty { listOf("") })
 
     companion object {
+        /** The address of a pack for every server. */
+        const val EVERYWHERE = "*"
+
         /** The only pack format there is. */
         const val FORMAT = 1
 
@@ -90,7 +106,7 @@ class Pack(
             }
             val scripts = files.filterKeys { it.startsWith("$SCRIPTS/") && it.endsWith(".js") }
                 .map { (name, bytes) -> name.removePrefix("$SCRIPTS/") to bytes.decodeToString() }.toMap()
-            return Pack(manifest, preset, scripts, path, from, digest(files))
+            return Pack(manifest, preset, scripts, path, from, digest(files), files[SERVER]?.decodeToString())
         }
 
         /** The pack's own files, by their path in it: the manifest, the server's and the scripts. */

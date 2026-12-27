@@ -93,4 +93,13 @@ class PackTest {
         assertEquals(emptyList<String>(), copy.permissions)
         assertEquals(listOf("a.net"), copy.addresses)
     }
+
+    @Test
+    fun aPackForEveryServerMatchesAllAndOffOne() {
+        fun pack(vararg addresses: String) = Pack(Pack.Manifest(id = "a", addresses = addresses.toList()), null, emptyMap(), Path.of("a"), null, "")
+        assertTrue(pack("*").matches(null) && pack("*").matches("mc.example.net") && pack("*").scope.covers(null))
+        assertTrue(pack("example.net").matches("mc.example.net") && !pack("example.net").matches(null))
+        // no address is nowhere, not everywhere
+        assertTrue(!pack().matches("mc.example.net") && !pack().scope.covers("mc.example.net"))
+    }
 }

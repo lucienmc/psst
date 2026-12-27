@@ -25,7 +25,6 @@ import dev.psst.chat.Notes
 import dev.psst.chat.Replacements
 import dev.psst.chat.Storage
 import dev.psst.script.Scripts
-import dev.psst.server.PresetProfile
 import dev.psst.server.PackPrompts
 import dev.psst.server.Packs
 import dev.psst.ui.ChannelColors
@@ -495,7 +494,7 @@ object PsstSettings {
                                 { filter.enabled },
                             ),
                         ) {
-                            description = "The pack's filter, on ${pack.manifest.addresses.joinToString()} only: ${filter.pattern}"
+                            description = "The pack's filter, ${if (pack.global) "everywhere" else "on " + pack.manifest.addresses.joinToString()}: ${filter.pattern}"
                         }
                     }
                 }
@@ -519,18 +518,37 @@ object PsstSettings {
             }
         }
 
-        page("Servers", PixelIcon.SERVERS) {
+        page("Packs", PixelIcon.SERVERS) {
             section("Here") {
                 custom("", 12, { g, x, y, _ ->
                     val font = Minecraft.getInstance().font
-                    val here = Psst.profile() as? PresetProfile
-                    val text = when {
-                        Minecraft.getInstance().currentServer == null -> "Not on a server"
-                        here == null -> "No pack for this server: the game's own chat format"
-                        else -> "${here.preset.name}, " + (here.pack?.from?.let { "from $it" } ?: "your own")
-                    }
-                    g.drawString(font, text, x, y + 2, if (here != null) Theme.TEXT else Theme.MUTED, false)
+                    val on = Packs.here()
+                    val text = if (on.isEmpty()) "No pack applies here: the game's own chat format" else "On here: " + on.joinToString { it.name }
+                    g.drawString(font, text, x, y + 2, if (on.isEmpty()) Theme.MUTED else Theme.TEXT, false)
                 })
+            }
+            section("Installed") {
+                for (p in Packs.pending) {
+                    action("${p.name} (waiting)", "Review", { Input.open(PackScreen(Input.screen(), p)) }) {
+                        description = "New or changed: off until you have read what it does and accepted it"
+                    }
+                }
+                for (p in Packs.all) {
+                    val where = if (p.global) "every server" else p.manifest.addresses.joinToString().ifBlank { "no address" }
+                    action(p.name, "Open", { Input.open(PackScreen(Input.screen(), p)) }) {
+                        description = (p.from?.let { "From $it" } ?: "Yours") + " · $where. What it does, and its files"
+                    }
+                }
+                action("Your packs", "Open folder", {
+                    runCatching { Files.createDirectories(Packs.userDir) }
+                    open(Packs.userDir)
+                }) {
+                    description = "config/psst/packs: a folder or zip per pack, for a server or for all, with its chat formats, commands, channels, filters and scripts"
+                    keywords = listOf("json", "preset", "pack", "folder")
+                }
+                action("Read them again", "Reload", { Psst.reread() }) {
+                    description = "After editing one: the chat reads its lines with the new formats at once"
+                }
             }
             section("Requests") {
                 toggle("Sound and notification", PsstConfig::promptAlerts) {
@@ -554,36 +572,6 @@ object PsstSettings {
                             description = "A banner with buttons in place of the server's lines; off, the lines are in the chat"
                         }
                     }
-                }
-            }
-            section("Packs") {
-                for (p in Packs.pending) {
-                    action("${p.name} (waiting)", "Review", { Input.open(PackScreen(Input.screen(), p)) }) {
-                        description = "New or changed: off until you have read what it does and accepted it"
-                    }
-                }
-                for (p in Packs.all) {
-                    val where = p.manifest.addresses.joinToString().ifBlank { "no address" }
-                    val from = p.from
-                    if (from == null) {
-                        action(p.name, "Review", { Input.open(PackScreen(Input.screen(), p)) }) {
-                            description = "Yours · $where. What it does, and turning it off"
-                        }
-                    } else {
-                        action(p.name, "Edit a copy", { Packs.copyToEdit(p)?.let(::open) }) {
-                            description = "From $from · $where. A copy in your folder takes its place, once read again"
-                        }
-                    }
-                }
-                action("Your packs", "Open folder", {
-                    runCatching { Files.createDirectories(Packs.userDir) }
-                    open(Packs.userDir)
-                }) {
-                    description = "config/psst/packs: a folder or zip per server, with its chat formats, commands, channels, filters and scripts"
-                    keywords = listOf("json", "preset", "pack", "folder")
-                }
-                action("Read them again", "Reload", { Psst.reread() }) {
-                    description = "After editing one: the chat reads its lines with the new formats at once"
                 }
             }
         }

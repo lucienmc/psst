@@ -2,7 +2,6 @@ package dev.psst.server
 
 import dev.psst.api.MenuItem
 import dev.psst.api.Plugins
-import dev.psst.api.Scope
 import dev.psst.compat.Game
 
 /** What a pack adds that is registered as a plugin's would be, on its addresses: its menu items. */
@@ -14,7 +13,7 @@ object PackRules {
         Plugins.remove { it.startsWith(OWNER) }
         for (pack in Packs.all) {
             val menus = pack.preset?.menus ?: continue
-            val api = Plugins.api(OWNER + pack.id, Scope(pack.manifest.addresses))
+            val api = Plugins.api(OWNER + pack.id, pack.scope)
             if (menus.player.isNotEmpty()) api.playerMenu { name -> menus.player.map { item(it, name) } }
             if (menus.server.isNotEmpty()) api.serverMenu { menus.server.map { item(it, null) } }
         }

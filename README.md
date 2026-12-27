@@ -30,7 +30,8 @@ skyblock.net/
   scripts/      .js files, on the pack's addresses only
 ```
 
-A new or changed pack is off until you have read what it sends and accepted it: `/psst packs`. Everything it adds
+A pack whose address is `"*"` is for every server: filters, menus, prompts and scripts of your own. A new or
+changed pack is off until you have read what it sends and accepted it: `/psst packs`. Everything it adds
 applies on its addresses only. To make one for a server Psst can't read, right-click a line and choose Sort as ›
 Teach Psst this chat….
 

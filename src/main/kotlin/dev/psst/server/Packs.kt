@@ -36,7 +36,7 @@ object Packs {
         val (on, waiting) = choose(found, Psst.config.acceptedPacks)
         all = on
         pending = waiting
-        profiles = all.mapNotNull { p -> p.preset?.let { PresetProfile(it, p) } }
+        profiles = all.filterNot { it.global }.mapNotNull { p -> p.preset?.let { PresetProfile(it, p) } }
         if (all.isNotEmpty()) Psst.LOG.info("Server packs: {}", all.joinToString { it.id })
     }
 
@@ -72,9 +72,9 @@ object Packs {
         }.onFailure { Psst.LOG.warn("Could not list {}: {}", dir, it.toString()) }
     }
 
-    /** The packs for the server connected to, none while not on one. */
+    /** The packs for the server connected to, only those for everywhere while not on one. */
     fun here(): List<Pack> {
-        val address = address() ?: return emptyList()
+        val address = address()
         return all.filter { it.matches(address) }
     }
 

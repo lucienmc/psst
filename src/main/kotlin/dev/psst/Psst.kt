@@ -157,7 +157,7 @@ object Psst : ClientModInitializer {
             // before the server's first line, so it is kept as this server's
             Minecraft.getInstance().player?.let { account = it.uuid.toString() }
             History.tick()
-            if (Packs.pending.any { it.matches(Packs.address().orEmpty()) }) {
+            if (Packs.pending.any { it.matches(Packs.address()) }) {
                 Game.show(Component.literal(PREFIX + "A server pack is waiting for you: /psst packs").withStyle(ChatFormatting.GRAY))
             }
         }

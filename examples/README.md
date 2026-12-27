@@ -10,7 +10,9 @@ it to your server's lines, run `/psst reload`, then accept it: `/psst packs`.
 
 - `id`: what tells it from others; yours takes the place of a mod's of the same id.
 - `name`, `version`, and `format`, which is 1.
-- `addresses`: the pack is used while the server's address contains any of these.
+- `addresses`: the pack is used while the server's address contains any of these. `["*"]` is every server and
+  singleplayer: of its `server.json`, only `filters`, `replacements`, `actionBar`, `menus` and `prompts` are then
+  used, with its scripts.
 - `permissions`: what its scripts may do, `send` and `notify`, granted when you accept the pack.
 
 `server.json`:

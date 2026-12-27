@@ -99,7 +99,7 @@ object Scripts {
                 val name = "${pack.id}/$script"
                 // accepting a pack of your own grants what it asks; a mod's is allowed by hand, as your scripts are
                 val asked = if (pack.from == null) pack.manifest.permissions.toSet() else emptySet()
-                load(name, { source }, Scope(pack.manifest.addresses), allowed[name].orEmpty().toSet() + asked)
+                load(name, { source }, pack.scope, allowed[name].orEmpty().toSet() + asked)
             }
         }
         Psst.LOG.info("Scripts: {} read, {} failed", loaded.size, errors.size)
