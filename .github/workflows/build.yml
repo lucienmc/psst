@@ -1,0 +1,58 @@
+name: build
+
+# Parley for 1.19.2, 1.20.1 and 26.x, with tests, and parley-skyblock. Pane comes from its own repository's main,
+# published to the runner's local Maven repository: a Parley change that needs a Pane change needs Pane pushed first.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: parley
+
+      - uses: actions/checkout@v7
+        with:
+          repository: lucienmc/pane
+          path: pane
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      # gradle.properties names a JDK by its path on a desktop: the runner's instead
+      - run: echo "GRADLE_JDK=-Dorg.gradle.java.home=$JAVA_HOME" >> "$GITHUB_ENV"
+
+      # every version: Parley's build configures them all, each against its Pane
+      - name: Publish Pane
+        working-directory: pane
+        run: ./gradlew publishToMavenLocal "$GRADLE_JDK"
+
+      - name: Build Parley
+        working-directory: parley
+        run: ./gradlew :1.19.2:build :1.20.1:build :26.4.1:build :parley-skyblock:build --continue "$GRADLE_JDK"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: parley
+          path: |
+            parley/versions/*/build/libs/parley-*.jar
+            parley/skyblock/build/libs/parley-skyblock-*.jar
+            !**/*-sources.jar
+          if-no-files-found: error
