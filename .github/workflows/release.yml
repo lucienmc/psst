@@ -1,0 +1,53 @@
+name: release
+
+# A tag v<mod_version> is a release: built and tested from the tag, a GitHub Release with every jar and that
+# version's section of CHANGELOG.md, then each game version's jar on Modrinth. Modrinth is left out until the
+# repository has the secret MODRINTH_TOKEN and the variable MODRINTH_PROJECT (the project's id).
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  # before the build: a wrong tag or a missing changelog fails in seconds
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: .github/release-notes.sh "$GITHUB_REF_NAME" > /dev/null
+
+  build:
+    needs: check
+    uses: ./.github/workflows/build.yml
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+      MODRINTH_PROJECT: ${{ vars.MODRINTH_PROJECT }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: parley
+          path: jars
+
+      - run: .github/release-notes.sh "$GITHUB_REF_NAME" > notes.md
+
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # made once: a run again, after Modrinth failed, goes on to it
+        run: |
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 ||
+            find jars -name '*.jar' -print0 | xargs -0 gh release create "$GITHUB_REF_NAME" --title "Parley ${GITHUB_REF_NAME#v}" --notes-file notes.md
+
+      - name: Modrinth
+        if: env.MODRINTH_TOKEN != '' && env.MODRINTH_PROJECT != ''
+        run: python3 .github/modrinth.py "${GITHUB_REF_NAME#v}" notes.md jars

@@ -26,7 +26,7 @@ dependencies {
     modImplementation "net.fabricmc:fabric-language-kotlin:${project.fabric_kotlin_version}"
 
     if (pane != null) implementation project(path: ':pane', configuration: 'namedElements')
-    else modImplementation "dev.pane:pane:0.1.0+1.20.1"
+    else modImplementation "dev.pane:pane:${project.pane_version}+1.20.1"
     // installing this installs Parley (and Pane) too
     implementation project(path: parley.path, configuration: 'namedElements')
     include parley

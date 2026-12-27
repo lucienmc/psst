@@ -1,12 +1,13 @@
 name: build
 
-# Parley for 1.19.2, 1.20.1 and 26.x, with tests, and parley-skyblock. Pane comes from its own repository's main,
-# published to the runner's local Maven repository: a Parley change that needs a Pane change needs Pane pushed first.
+# Parley for every game version and parley-skyblock, with tests, against the Pane that gradle.properties names (the
+# tag v<pane_version> of its repository), published to the runner's local Maven repository. Releases run this too.
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -24,9 +25,13 @@ jobs:
         with:
           path: parley
 
+      - id: pane
+        run: echo "version=$(sed -n 's/^pane_version=//p' parley/gradle.properties)" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v7
         with:
           repository: lucienmc/pane
+          ref: v${{ steps.pane.outputs.version }}
           path: pane
 
       - uses: actions/setup-java@v6
@@ -39,14 +44,13 @@ jobs:
       # gradle.properties names a JDK by its path on a desktop: the runner's instead
       - run: echo "GRADLE_JDK=-Dorg.gradle.java.home=$JAVA_HOME" >> "$GITHUB_ENV"
 
-      # every version: Parley's build configures them all, each against its Pane
       - name: Publish Pane
         working-directory: pane
         run: ./gradlew publishToMavenLocal "$GRADLE_JDK"
 
       - name: Build Parley
         working-directory: parley
-        run: ./gradlew :1.19.2:build :1.20.1:build :26.4.1:build :parley-skyblock:build --continue "$GRADLE_JDK"
+        run: ./gradlew build --continue "$GRADLE_JDK"
 
       - uses: actions/upload-artifact@v7
         with:

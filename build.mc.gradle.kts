@@ -5,7 +5,7 @@ plugins {
     id("org.jetbrains.kotlin.jvm")
 }
 
-version = "${sc.properties["mod.version"]}+${sc.current.version}"
+version = "${property("mod_version")}+${sc.current.version}"
 group = "dev.parley"
 base.archivesName = "parley"
 
@@ -32,7 +32,7 @@ dependencies {
     modImplementation("net.fabricmc.fabric-api:fabric-api:${sc.properties["deps.fabric_api"]}")
     modImplementation("net.fabricmc:fabric-language-kotlin:${sc.properties["deps.fabric_kotlin"]}")
 
-    val pane = "dev.pane:pane:${sc.properties["deps.pane"]}+${sc.current.version}"
+    val pane = "dev.pane:pane:${property("pane_version")}+${sc.current.version}"
     modImplementation(pane)
     include(pane)
 

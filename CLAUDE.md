@@ -23,8 +23,9 @@ Brand, design system and conventions: https://claude.ai/artifact/6RqCf1CHdVzaHbA
   `gui.hud` in 26, a record's accessors), a helper in `compat/Game` (Kotlin) or Pane (`Input`, `PaneScreen`,
   `dev.pane.compat.GuiGraphics`, `Boxes`), or a `//? if` block. Mixins carry their blocks themselves: each handler a
   header per version, one body. Jars land in `versions/<v>/build/libs/`.
-- CI (`.github/workflows/build.yml`): 1.19.2, 1.20.1, 26.x and parley-skyblock, against Pane's `main` on GitHub, so
-  push Pane before a Parley change that needs it. 1.21.1 and 1.21.11 aren't built there.
+- CI (`.github/workflows/build.yml`): every version and parley-skyblock, against Pane's tag `v<pane_version>`
+  (`gradle.properties`). A Parley change that needs a Pane change: bump Pane's version (its `gradle.properties` and
+  `stonecutter.properties.toml`), tag it `v<version>`, push both, then set `pane_version` here. Never move a Pane tag.
 - Pane comes from `mavenLocal()` (`dev.pane:pane:0.1.0+<v>`): after changing Pane, `cd ../pane && ./gradlew
   publishToMavenLocal`, then delete `.gradle/loom-cache/remapped_mods/remapped/dev/pane` here, or Loom keeps its
   remapped copy of the old one. Pane is bundled jar-in-jar.
@@ -37,6 +38,19 @@ Brand, design system and conventions: https://claude.ai/artifact/6RqCf1CHdVzaHbA
   Hot swap only changes method bodies: a new class, a new or changed mixin, a new field needs the game restarted.
 - Tests are plain JUnit with no game running: keep logic worth testing in functions that take plain values
   (see `FilterSuggest`, `Ads.learn`, `ChannelPalette.score`, `MembersPanel.rankOf`).
+
+## Releasing
+
+`main` stays releasable; pushing a tag is the release (`.github/workflows/release.yml`).
+
+1. Play it on the versions being shipped; add newly played ones to `PLAYED` in `.github/modrinth.py` (the others go to
+   Modrinth as beta).
+2. Set `mod_version` in `gradle.properties` and add its `## <version>` section to `CHANGELOG.md`. `0.x` for now: the
+   middle number for features or changes to presets and settings, the last for fixes.
+3. Commit, `git tag v<version>`, `git push origin main v<version>`.
+
+`parley-skyblock` is only on the GitHub Release. Modrinth needs the repository's secret `MODRINTH_TOKEN` and variable
+`MODRINTH_PROJECT`; without them that step is skipped.
 
 ## Rules
 
