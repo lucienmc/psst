@@ -7,7 +7,9 @@ import dev.psst.Psst
 import dev.psst.api.Channel
 import dev.psst.api.ChatLine
 import dev.psst.api.LineEvent
+import dev.psst.api.ListedPlayer
 import dev.psst.api.MenuItem
+import dev.psst.api.PlayerGroup
 import dev.psst.api.Plugins
 import dev.psst.api.Prompt
 import dev.psst.api.PromptAction
@@ -75,7 +77,7 @@ object Scripts {
     /** The timers that are due, of the scripts that apply where we are. */
     fun tick(now: Long) {
         if (timers.size == 0) return
-        for ((l, f) in timers.due(now)) if (l.where.covers(Packs.address())) call(l, f) { emptyArray() }
+        for ((l, f) in timers.due(now)) if (l.where.covers(Packs.address())) call(l, f, { emptyArray() })
     }
 
     private val loaded = ArrayList<Loaded>()
@@ -197,9 +199,9 @@ object Scripts {
             return false
         }
         define("log") { a -> Psst.LOG.info("[{}] {}", l.file, a.firstOrNull()?.let(Context::toString)); null }
-        define("onLine") { a -> (a.firstOrNull() as? Function)?.let { f -> l.api.onLine { e -> call(l, f) { cx -> arrayOf(line(cx, l, e)) } } }; null }
-        define("onDm") { a -> (a.firstOrNull() as? Function)?.let { f -> l.api.onDm { from, message -> call(l, f) { arrayOf(from, message) } } }; null }
-        define("onSent") { a -> (a.firstOrNull() as? Function)?.let { f -> l.api.onSent { call(l, f) { emptyArray() } } }; null }
+        define("onLine") { a -> (a.firstOrNull() as? Function)?.let { f -> l.api.onLine { e -> call(l, f, { cx -> arrayOf(line(cx, l, e)) }) } }; null }
+        define("onDm") { a -> (a.firstOrNull() as? Function)?.let { f -> l.api.onDm { from, message -> call(l, f, { arrayOf(from, message) }) } }; null }
+        define("onSent") { a -> (a.firstOrNull() as? Function)?.let { f -> l.api.onSent { call(l, f, { emptyArray() }) } }; null }
         define("hide") { a ->
             regex(a.firstOrNull())?.let { l.api.hideLines(it.toRegex()) }
             null
@@ -240,12 +242,16 @@ object Scripts {
             if (a.size == 1 && l.file.endsWith("/${Pack.MAIN}")) return
             if (label == null || f == null) fail(l.file, "a menu item needs a label and a function") else items(label, f)
         }
+        define("group") { a ->
+            (a.firstOrNull() as? Function)?.let { f -> l.api.groupPlayers { p -> group(l, f, p) } }
+            null
+        }
         define("playerMenu") { a ->
-            menuItem(a) { label, f -> l.api.playerMenu { name -> listOf(MenuItem(label) { call(l, f) { arrayOf(name) } }) } }
+            menuItem(a) { label, f -> l.api.playerMenu { name -> listOf(MenuItem(label) { call(l, f, { arrayOf(name) }) }) } }
             null
         }
         define("serverMenu") { a ->
-            menuItem(a) { label, f -> l.api.serverMenu { listOf(MenuItem(label) { call(l, f) { emptyArray() } }) } }
+            menuItem(a) { label, f -> l.api.serverMenu { listOf(MenuItem(label) { call(l, f, { emptyArray() }) }) } }
             null
         }
         define("command") { a ->
@@ -254,7 +260,7 @@ object Scripts {
             if (name.isNullOrBlank() || f == null) {
                 fail(l.file, "psst.command needs a name and a function")
             } else {
-                l.api.command(name) { args -> call(l, f) { arrayOf(args) } }
+                l.api.command(name) { args -> call(l, f, { arrayOf(args) }) }
             }
             null
         }
@@ -266,7 +272,7 @@ object Scripts {
                 list.ids.filterIsInstance<Int>().mapNotNull { i ->
                     val b = ScriptableObject.getProperty(list, i) as? Scriptable ?: return@mapNotNull null
                     val run = prop(b, "run") as? Function
-                    PromptAction(text(b, "label") ?: "OK", prop(b, "primary") == true) { if (run != null) call(l, run) { emptyArray() } }
+                    PromptAction(text(b, "label") ?: "OK", prop(b, "primary") == true) { if (run != null) call(l, run, { emptyArray() }) }
                 }
             }.orEmpty()
             val seconds = (prop(spec, "seconds") as? Number)?.toLong() ?: 0
@@ -373,10 +379,25 @@ object Scripts {
         return o
     }
 
-    private fun call(l: Loaded, f: Function, args: (Context) -> Array<Any?>) {
+    /** What the script's grouping says of a player: `{name, order, color}`, or nothing. */
+    private fun group(l: Loaded, f: Function, p: ListedPlayer): PlayerGroup? {
+        var said: Any? = null
+        call(l, f, { cx ->
+            val o = cx.newObject(l.scope)
+            for ((key, value) in listOf("name" to p.name, "displayName" to p.displayName, "team" to p.team, "ping" to p.ping, "favorite" to p.favorite)) {
+                ScriptableObject.putProperty(o, key, value)
+            }
+            arrayOf(o)
+        }) { said = plain(it) }
+        val group = said as? Map<*, *> ?: return null
+        val name = group["name"] as? String ?: return null
+        return PlayerGroup(name, (group["order"] as? Number)?.toInt() ?: 0, group["color"] as? String ?: "")
+    }
+
+    private fun call(l: Loaded, f: Function, args: (Context) -> Array<Any?>, result: (Any?) -> Unit = {}) {
         Sandbox.call { cx ->
             try {
-                f.call(cx, l.scope, l.scope, args(cx))
+                result(f.call(cx, l.scope, l.scope, args(cx)))
             } catch (e: Throwable) {
                 fail(l.file, e.message ?: e.toString(), e)
             }

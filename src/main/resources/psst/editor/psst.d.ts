@@ -114,6 +114,25 @@ interface PsstLine {
   sent: boolean;
 }
 
+/** A player as the server's player list has them. */
+interface PsstPlayer {
+  /** Their account's name. */
+  name: string;
+  /** As the list shows them, rank and all, without formatting. */
+  displayName: string;
+  team?: string;
+  ping: number;
+  favorite: boolean;
+}
+
+interface PsstGroup {
+  /** The group's heading. */
+  name: string;
+  /** Its place among your groups, lowest first. Default 0. */
+  order?: number;
+  color?: "blue" | "green" | "yellow" | "orange" | "teal" | "gold" | "purple" | "red";
+}
+
 interface Psst {
   // ---- declared, in a pack's pack.js only
 
@@ -149,6 +168,12 @@ interface Psst {
   /** An item of # Server's menu that runs `run`. */
   serverMenu(label: string, run: () => void): void;
 
+  /**
+   * Groups the members panel and the Tab list. Return nothing to leave a player to their rank. Your groups come above
+   * the ranks; favorites stay on top and who is offline at the bottom. Asked again when their name or team changes,
+   * or a few seconds on.
+   */
+  group(of: (player: PsstPlayer) => PsstGroup | void): void;
   /** Hides the lines `pattern` finds. */
   hide(pattern: Regex): void;
   /** Each line of the chat, as it comes. */

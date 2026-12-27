@@ -21,6 +21,12 @@ interface PsstApi {
     /** Items for a player's right-click menu, wherever it opens: [items] is asked each time, with their name. */
     fun playerMenu(items: (String) -> List<MenuItem>): Registration
 
+    /**
+     * Groups the members panel and the player list: [group] is asked for each listed player, and again when their
+     * name or team changes, or a few seconds on; null leaves them to their rank. The first that answers wins.
+     */
+    fun groupPlayers(group: (ListedPlayer) -> PlayerGroup?): Registration
+
     /** Items for # Server's right-click menu. */
     fun serverMenu(items: () -> List<MenuItem>): Registration
 

@@ -11,6 +11,7 @@ import dev.psst.api.ChatLine
 import dev.psst.chat.DmAlerts
 import dev.psst.chat.DmTabs
 import dev.psst.chat.History
+import dev.psst.chat.PlayerGroups
 import dev.psst.chat.Players
 import dev.psst.chat.Replacements
 import dev.psst.compat.Game
@@ -106,6 +107,7 @@ object Psst : ClientModInitializer {
         ActionBarLines.reload(c, packs)
         Replacements.reload(c, packs)
         PackPrompts.reload(packs)
+        PlayerGroups.clear()
         DmTabs.reload()
     }
 
@@ -115,6 +117,7 @@ object Psst : ClientModInitializer {
         PackRules.register()
         reload()
         Scripts.reload()
+        PlayerGroups.clear()
     }
 
     /** /psst packs was typed: the first waiting pack is shown next tick. */

@@ -128,4 +128,10 @@ class PackTest {
         // no address is nowhere, not everywhere
         assertTrue(!pack().matches("mc.example.net") && !pack().scope.covers("mc.example.net"))
     }
+
+    @Test
+    fun groupingPlayersIsRunNotDeclared(@TempDir dir: Path) {
+        val pack = Pack.read(folder(dir, mapOf("pack.js" to "psst.pack({addresses: ['a.net']}); psst.group((p) => ({name: p.name}));")))
+        assertEquals(setOf("pack.js"), pack.scripts.keys)
+    }
 }

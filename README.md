@@ -52,6 +52,7 @@ limit per call. `/psst reload` reads them again.
 |---|---|
 | `psst.channel({name, short, pattern, news, prefix})` | A channel of the lines `pattern` finds |
 | `psst.hide(regex)` | Hide lines |
+| `psst.group(fn)` | The members panel's and the Tab list's groups: `fn(player)` returns `{name, order, color}`, or nothing |
 | `psst.onLine(fn)` | Each line: `text`, `name`, `rank`, `message`, `dm`, `sent` |
 | `psst.onDm(fn)` | Each DM: sender, message |
 | `psst.onSent(fn)` | Each chat message you send |

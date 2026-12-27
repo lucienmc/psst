@@ -19,6 +19,7 @@ internal object Plugins {
     private val channels = Registry<Channel>()
     private val playerMenus = Registry<(String) -> List<MenuItem>>()
     private val serverMenus = Registry<() -> List<MenuItem>>()
+    private val groups = Registry<(ListedPlayer) -> PlayerGroup?>()
     private val ownLines = Registry<(String) -> Boolean>()
     private val hides = Registry<Pattern>()
     private val commands = Registry<Pair<String, (String) -> Unit>>()
@@ -27,7 +28,7 @@ internal object Plugins {
     private val sentListeners = Registry<() -> Unit>()
     private val tabHiders = Registry<() -> Boolean>()
     private val all = listOf(
-        profiles, channels, playerMenus, serverMenus, ownLines, hides, lineListeners, dmListeners, sentListeners, tabHiders, commands,
+        profiles, channels, playerMenus, serverMenus, ownLines, hides, lineListeners, dmListeners, sentListeners, tabHiders, commands, groups,
     )
 
     /** The mods whose plugin was found: their name, and whether it started. */
@@ -62,6 +63,8 @@ internal object Plugins {
         override fun playerMenu(items: (String) -> List<MenuItem>) = playerMenus.add(owner, scope, items)
 
         override fun serverMenu(items: () -> List<MenuItem>) = serverMenus.add(owner, scope, items)
+
+        override fun groupPlayers(group: (ListedPlayer) -> PlayerGroup?) = groups.add(owner, scope, group)
 
         override fun ownLines(owns: (String) -> Boolean) = ownLines.add(owner, scope, owns)
 
@@ -102,6 +105,11 @@ internal object Plugins {
 
     /** Items for # Server's right-click menu. */
     fun serverItems(): List<PopupMenu.Item> = serverMenus.at(Packs.address()).flatMap { m -> m().map(::item) }
+
+    /** The group a plugin or script puts a listed player in here, or null. */
+    fun group(player: ListedPlayer): PlayerGroup? = groups.at(Packs.address()).firstNotNullOfOrNull { group ->
+        runCatching { group(player) }.onFailure { Psst.LOG.warn("A plugin's grouping failed", it) }.getOrNull()
+    }
 
     /** Whether a line, formatting stripped, is a plugin's own: no player's whatever it looks like. */
     fun owns(text: String): Boolean = ownLines.at(Packs.address()).any { it(text) }

@@ -30,3 +30,8 @@ psst.request({
     { label: "Accept", command: "tpaccept", primary: true },
   ],
 });
+
+// the members panel and the Tab list: staff in a group of their own, the rest by rank as usual
+psst.group((player) => {
+  if (player.displayName.startsWith("[Admin]")) return { name: "Staff", color: "red" };
+});

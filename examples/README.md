@@ -27,7 +27,7 @@ gives each filter and request a toggle. Regexes are strings or `/literals/`; for
 A pack for every server (`["*"]`) can't declare one server's chat: only its filters, replacements, action bar lines,
 menus, requests and code are used.
 
-Anything else a script can do (`psst.onLine`, `psst.command`, timers...) works in a pack too, on its addresses; what
+Anything else a script can do (`psst.group`, `psst.onLine`, `psst.command`, timers...) works in a pack too, on its addresses; what
 sends or writes to you needs `permissions: ["send", "notify"]` in `psst.pack`, granted when you accept it.
 
 Every field, with what it is for, is in

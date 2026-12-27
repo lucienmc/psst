@@ -3,6 +3,11 @@
 One section per release, `## <version>`, the newest first: what a player would notice. The release workflow puts it on
 the GitHub Release and on Modrinth.
 
+## 0.2.0
+
+- Packs and scripts can group players (`psst.group`) in the members list and the player list (Tab).
+- The player list (Tab) groups players by rank, as the members list does.
+
 ## 0.1.0
 
 First release.

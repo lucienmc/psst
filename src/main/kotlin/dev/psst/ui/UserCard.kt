@@ -8,6 +8,7 @@ import dev.pane.Slots
 import dev.pane.Theme
 import dev.psst.chat.DmTabs
 import dev.psst.chat.Notes
+import dev.psst.chat.PlayerGroups
 import dev.psst.chat.Players
 import dev.psst.chat.Profiles
 import dev.psst.chat.Vibes
@@ -38,7 +39,7 @@ object UserCards {
         val online = info != null
         val nick = DmTabs.nick(name)
         val color: Int = info?.let { NameColors.listColors(listed(it), name)?.first() } ?: Players.color(name) ?: Theme.TEXT
-        val rank: String? = (Profiles.get(name)?.rank?.let { ChatFormatting.stripFormatting(it) } ?: info?.let { MembersPanel.rankOf(ChatFormatting.stripFormatting(listed(it).string) ?: "", name) })
+        val rank: String? = (Profiles.get(name)?.rank?.let { ChatFormatting.stripFormatting(it) } ?: info?.let { PlayerGroups.rankOf(ChatFormatting.stripFormatting(listed(it).string) ?: "", name) })
             ?.replace("[", "")?.replace("]", "")?.trim()?.ifEmpty { null }
         val ping = info?.latency?.takeIf { it > 0 }
         val server = Server(Profiles.get(name)?.hover, rank)

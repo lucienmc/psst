@@ -79,7 +79,7 @@ internal class PackScript private constructor() {
                 null
             }
         }
-        for (behaviour in listOf("onLine", "onDm", "onSent", "hide", "command", "send", "notify")) {
+        for (behaviour in listOf("onLine", "onDm", "onSent", "group", "hide", "command", "send", "notify")) {
             define(behaviour) { _ ->
                 code = true
                 null

@@ -1,5 +1,6 @@
 package dev.psst.ui
 
+import dev.psst.chat.PlayerGroups
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -7,20 +8,20 @@ import org.junit.jupiter.api.Test
 class MembersPanelTest {
     @Test
     fun rankBeforeTheName() {
-        assertEquals("VIP", MembersPanel.rankOf("[VIP] Bob", "Bob"))
-        assertEquals("Mod", MembersPanel.rankOf("Mod | bob", "Bob"))
-        assertEquals("MVP+", MembersPanel.rankOf("[MVP+] .Steve_", ".Steve_"))
+        assertEquals("VIP", PlayerGroups.rankOf("[VIP] Bob", "Bob"))
+        assertEquals("Mod", PlayerGroups.rankOf("Mod | bob", "Bob"))
+        assertEquals("MVP+", PlayerGroups.rankOf("[MVP+] .Steve_", ".Steve_"))
     }
 
     @Test
     fun noRank() {
-        assertNull(MembersPanel.rankOf("Bob", "Bob"))
-        assertNull(MembersPanel.rankOf("CoolNick", "Bob"))
+        assertNull(PlayerGroups.rankOf("Bob", "Bob"))
+        assertNull(PlayerGroups.rankOf("CoolNick", "Bob"))
     }
 
     @Test
     fun nickedKeepsItsRank() {
-        assertEquals("Elite", MembersPanel.rankOf("[Elite] CoolNick", "Bob"))
+        assertEquals("Elite", PlayerGroups.rankOf("[Elite] CoolNick", "Bob"))
     }
 
     @Test

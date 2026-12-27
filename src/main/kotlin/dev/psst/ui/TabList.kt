@@ -6,6 +6,7 @@ import dev.pane.Theme
 import dev.psst.Psst
 import dev.psst.PsstConfig
 import dev.psst.chat.DmTabs
+import dev.psst.chat.PlayerGroups
 import dev.psst.chat.Vibes
 import dev.psst.compat.Game
 import dev.psst.mixin.PlayerTabOverlayAccess
@@ -25,7 +26,7 @@ import net.minecraft.world.scores.Scoreboard
 
 /**
  * The player list (Tab) in Pane's look, in place of the game's: a flat panel, the server's header and footer, then
- * the players in sections (favorites, whom you DM, everyone else), each a face, the name as the server colors it,
+ * the players in sections (favorites, whom you DM, then [PlayerGroups]' groups), each a face, the name as the server colors it,
  * your nick and notes for them, and the ping in a column of its own. Shrunk to fit when the server is full,
  * then scrolled with the wheel while Tab is held; a click while it shows opens it as a screen ([TabListScreen]).
  */
@@ -147,11 +148,16 @@ object TabList {
             val n = name(info, gameName(info))
             Cell(info, n, font.width(n))
         }
+        // favorites and DMs first, then the members panel's groups, and who is in none
+        val (mine, others) = players.partition { rank(it.profile.name) < 2 }
+        val listed = others.associateWith { PlayerGroups.of(it) }
         val groups = listOf(
-            Group("Favorites", players.filter { rank(it.profile.name) == 0 }),
-            Group("Direct messages", players.filter { rank(it.profile.name) == 1 }),
-            Group("Online", players.filter { rank(it.profile.name) == 2 }),
-        ).filter { it.players.isNotEmpty() }
+            Group("Favorites", mine.filter { rank(it.profile.name) == 0 }),
+            Group("Direct messages", mine.filter { rank(it.profile.name) == 1 }),
+        ).filter { it.players.isNotEmpty() } +
+            others.groupBy { listed.getValue(it).title }.entries
+                .sortedBy { (_, all) -> all.minOf { listed.getValue(it).sort } }
+                .map { (title, all) -> Group(title ?: "Online", all) }
         // one section alone needs no heading of its own: the panel's says it
         val headed = groups.size > 1
 

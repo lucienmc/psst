@@ -9,6 +9,7 @@ import dev.pane.Theme
 import dev.psst.Psst
 import dev.psst.PsstConfig
 import dev.psst.chat.DmTabs
+import dev.psst.chat.PlayerGroups
 import dev.psst.chat.Players
 import dev.psst.chat.Vibes
 import dev.psst.compat.Game
@@ -122,39 +123,16 @@ object MembersPanel {
             .map { info ->
                 val name = info.profile.name
                 val favorite = DmTabs.isFavorite(name)
-                val rank = rankOf(ChatFormatting.stripFormatting(shown(info).string) ?: "", name)
-                val group = if (favorite) FAVORITES else rank?.uppercase() ?: NO_RANK
-                val order = when {
-                    favorite -> "0"
-                    rank == null -> "2"
-                    else -> "1" + (info.team?.name ?: "") + "\u0000" + group
-                }
+                val listed = PlayerGroups.of(info)
+                val group = if (favorite) FAVORITES else listed.title?.uppercase() ?: NO_RANK
+                val order = if (favorite) "0" else listed.sort
                 Member(info, name, favorite, group, order)
             }
-        val offline = Players.offline().map { Member(null, it, DmTabs.isFavorite(it), OFFLINE, "3") }
+        val offline = Players.offline().map { Member(null, it, DmTabs.isFavorite(it), OFFLINE, "4") }
         val q = find?.value?.trim().orEmpty()
         return (online + offline)
             .filter { q.isEmpty() || it.name.contains(q, ignoreCase = true) || DmTabs.nick(it.name)?.contains(q, ignoreCase = true) == true }
             .sortedWith(compareBy({ it.order }, { !it.favorite }, { it.name.lowercase() }))
-    }
-
-    /** The name as the player list shows it, the team's prefix and all. */
-    private fun shown(info: PlayerInfo): Component =
-        info.tabListDisplayName ?: PlayerTeam.formatNameForTeam(info.team, Component.literal(info.profile.name))
-
-    private val SEPARATORS = Regex("""[\[\]()|»>:\-]""")
-    private val SPACES = Regex("""\s+""")
-
-    /** "[VIP] Bob" → VIP: what comes before the name, without brackets or separators; null for none. */
-    internal fun rankOf(shown: String, name: String): String? {
-        val at = shown.indexOf(name, ignoreCase = true)
-        val before = when {
-            at >= 0 -> shown.substring(0, at)
-            // a nick hides the name: all but its last word
-            ' ' in shown.trim() -> shown.trim().substringBeforeLast(' ')
-            else -> ""
-        }
-        return before.replace(SEPARATORS, " ").trim().replace(SPACES, " ").ifEmpty { null }
     }
 
     /** Narrow, a button to widen it sits at the top. */
@@ -190,7 +168,7 @@ object MembersPanel {
     private fun groupColor(m: Member): Int? = when {
         m.favorite -> Theme.GOLD
         m.info == null -> null
-        else -> NameColors.listColors(shown(m.info), m.name)?.first()
+        else -> PlayerGroups.of(m.info).color
     }
 
     private fun bottom(height: Int) = if (ChatApp.focused()) height else height - INPUT
@@ -322,7 +300,7 @@ object MembersPanel {
         val tab = DmTabs.playerTab(m.name)
         val unread = tab != null && tab.unread > 0
         // as the player list colors them, or did last: a gradient letter by letter; dimmed while offline
-        val colors = m.info?.let { NameColors.listColors(shown(it), m.name) } ?: Players.colors(m.name)
+        val colors = m.info?.let { NameColors.listColors(PlayerGroups.shownAs(it), m.name) } ?: Players.colors(m.name)
         val ping = if (m.online) m.info!!.latency else null
         val bars = Psst.config.pingStyle == PsstConfig.PingStyle.BARS
         val scale = if (bars) 1f else PING_SCALE
