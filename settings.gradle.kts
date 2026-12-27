@@ -29,8 +29,3 @@ stonecutter {
 }
 
 rootProject.name = "psst"
-
-// skyblock.net's chat, a mod of its own (the same project name in skyblocknet-economy): the preset and its tests,
-// built with the 1.20.1 Psst
-include("psst-skyblock")
-project(":psst-skyblock").projectDir = file("skyblock")

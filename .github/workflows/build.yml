@@ -1,6 +1,6 @@
 name: build
 
-# Psst for every game version and psst-skyblock, with tests, against the Pane that gradle.properties names (the
+# Psst for every game version, with tests, and the packs zipped, against the Pane that gradle.properties names (the
 # tag v<pane_version> of its repository), published to the runner's local Maven repository. Releases run this too.
 on:
   push:
@@ -52,11 +52,17 @@ jobs:
         working-directory: psst
         run: ./gradlew build --continue "$GRADLE_JDK"
 
+      - name: Zip the packs
+        working-directory: psst/packs
+        run: |
+          mkdir -p ../build/packs
+          for pack in */; do zip -r "../build/packs/psst-pack-${pack%/}.zip" "${pack%/}"; done
+
       - uses: actions/upload-artifact@v7
         with:
           name: psst
           path: |
             psst/versions/*/build/libs/psst-*.jar
-            psst/skyblock/build/libs/psst-skyblock-*.jar
+            psst/build/packs/*.zip
             !**/*-sources.jar
           if-no-files-found: error

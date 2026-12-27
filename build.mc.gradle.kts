@@ -68,4 +68,8 @@ kotlin {
     }
 }
 
-tasks.test { useJUnitPlatform() }
+tasks.test {
+    useJUnitPlatform()
+    // the packs of packs/, which the tests read as they ship
+    systemProperty("psst.packs", rootDir.resolve("packs").path)
+}

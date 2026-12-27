@@ -5,9 +5,9 @@ import dev.psst.server.PresetProfile
 import dev.psst.server.ServerPreset
 import java.nio.file.Path
 
-/** The pack this mod ships, as Psst reads it. */
+/** skyblock.net's pack, `packs/skyblock.net/`, as Psst reads it. */
 object Skyblock {
-    val pack: Pack = Pack.read(Path.of(javaClass.getResource("/psst/packs/skyblock.net/pack.json")!!.toURI()).parent)
+    val pack: Pack = Pack.read(Path.of(System.getProperty("psst.packs"), "skyblock.net"))
     val preset: ServerPreset = pack.preset!!
     val profile = PresetProfile(preset, pack)
 }

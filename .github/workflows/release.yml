@@ -1,6 +1,6 @@
 name: release
 
-# A tag v<mod_version> is a release: built and tested from the tag, a GitHub Release with every jar and that
+# A tag v<mod_version> is a release: built and tested from the tag, a GitHub Release with every jar, the packs and that
 # version's section of CHANGELOG.md, then each game version's jar on Modrinth. Modrinth is left out until the
 # repository has the secret MODRINTH_TOKEN and the variable MODRINTH_PROJECT (the project's id).
 on:
@@ -46,7 +46,7 @@ jobs:
         # made once: a run again, after Modrinth failed, goes on to it
         run: |
           gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 ||
-            find jars -name '*.jar' -print0 | xargs -0 gh release create "$GITHUB_REF_NAME" --title "Psst ${GITHUB_REF_NAME#v}" --notes-file notes.md
+            find jars \( -name '*.jar' -o -name '*.zip' \) -print0 | xargs -0 gh release create "$GITHUB_REF_NAME" --title "Psst ${GITHUB_REF_NAME#v}" --notes-file notes.md
 
       - name: Modrinth
         if: env.MODRINTH_TOKEN != '' && env.MODRINTH_PROJECT != ''
