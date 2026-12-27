@@ -183,6 +183,7 @@ object Psst : ClientModInitializer {
             for (p in Packs.profiles) p.lists?.tick(mc, p === here && mc.level != null)
             ChatHistory.tick(System.currentTimeMillis())
             Speakers.tick(System.currentTimeMillis())
+            Scripts.tick(System.currentTimeMillis())
         }
         ClientLifecycleEvents.CLIENT_STOPPING.register {
             ChatHistory.saveNow()

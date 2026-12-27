@@ -2,13 +2,16 @@ package dev.psst.script
 
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import dev.pane.Theme
 import dev.psst.Psst
 import dev.psst.api.Channel
 import dev.psst.api.LineEvent
+import dev.psst.api.MenuItem
 import dev.psst.api.Plugins
 import dev.psst.api.PsstApi
 import dev.psst.api.Scope
 import dev.psst.chat.ChatLine
+import dev.psst.chat.Prompts
 import dev.psst.compat.Game
 import dev.psst.server.Packs
 import net.fabricmc.loader.api.FabricLoader
@@ -18,6 +21,7 @@ import net.minecraft.network.chat.Component
 import org.mozilla.javascript.BaseFunction
 import org.mozilla.javascript.Context
 import org.mozilla.javascript.Function
+import org.mozilla.javascript.ScriptRuntime
 import org.mozilla.javascript.Scriptable
 import org.mozilla.javascript.ScriptableObject
 import org.mozilla.javascript.Undefined
@@ -39,7 +43,37 @@ object Scripts {
     /** Who a script's registrations are kept under. */
     private const val OWNER = "script:"
 
-    private class Loaded(val file: String, val scope: Scriptable, val api: PsstApi)
+    private class Loaded(val file: String, val scope: Scriptable, val api: PsstApi, val where: Scope) {
+        val store = ScriptStore(FabricLoader.getInstance().configDir.resolve("psst/script-data/" + file.replace('/', '_') + ".json"))
+
+        /** The prompts it showed, to take away with it. */
+        val prompts = ArrayList<Prompts.Prompt>()
+
+        /** The toggles it asked for in the settings: key, label and how it starts. */
+        val settings = ArrayList<Setting>()
+
+        fun on(s: Setting): Boolean = store[SETTING + s.key]?.toBoolean() ?: s.start
+    }
+
+    private class Setting(val key: String, val label: String, val start: Boolean)
+
+    private const val SETTING = "setting:"
+    private const val MAX_TIMERS = 32
+
+    private val timers = Timers<Pair<Loaded, Function>>()
+
+    /** A toggle of a script's, for the settings' Plugins page. */
+    class Toggle(val label: String, val start: Boolean, val get: () -> Boolean, val set: (Boolean) -> Unit)
+
+    fun toggles(file: String): List<Toggle> = loaded.firstOrNull { it.file == file }?.let { l ->
+        l.settings.map { s -> Toggle(s.label, s.start, { l.on(s) }, { l.store[SETTING + s.key] = it.toString() }) }
+    }.orEmpty()
+
+    /** The timers that are due, of the scripts that apply where we are. */
+    fun tick(now: Long) {
+        if (timers.size == 0) return
+        for ((l, f) in timers.due(now)) if (l.where.covers(Packs.address())) call(l, f) { emptyArray() }
+    }
 
     private val loaded = ArrayList<Loaded>()
 
@@ -71,6 +105,8 @@ object Scripts {
 
     private fun unload() {
         Plugins.remove { it.startsWith(OWNER) }
+        loaded.forEach { l -> l.prompts.forEach(Prompts::dismiss) }
+        timers.clear()
         loaded.clear()
     }
 
@@ -126,7 +162,7 @@ object Scripts {
     private fun load(file: String, source: () -> String, where: Scope, allow: Set<String>) {
         Sandbox.call { cx ->
             val scope = Sandbox.scope(cx)
-            val l = Loaded(file, scope, Plugins.api(OWNER + file, where))
+            val l = Loaded(file, scope, Plugins.api(OWNER + file, where), where)
             ScriptableObject.putProperty(scope, "psst", api(cx, scope, l, allow))
             try {
                 cx.evaluateString(scope, source(), file, 1, null)
@@ -134,6 +170,8 @@ object Scripts {
             } catch (e: Throwable) {
                 // what it added before failing goes too: a script is all or nothing
                 Plugins.remove { it == OWNER + file }
+                l.prompts.forEach(Prompts::dismiss)
+                timers.removeIf { it.first === l }
                 fail(file, e.message ?: e.toString(), e)
             }
         }
@@ -182,6 +220,91 @@ object Scripts {
                 )
             }
             null
+        }
+        fun function(body: () -> Any?): Function {
+            val f = object : BaseFunction() {
+                override fun call(cx: Context, scope: Scriptable, thisObj: Scriptable?, args: Array<Any?>): Any? = body() ?: Undefined.instance
+            }
+            ScriptRuntime.setFunctionProtoAndParent(f, scope)
+            return f
+        }
+
+        fun menuItem(a: Array<Any?>, items: (String, Function) -> Unit) {
+            val label = a.getOrNull(0)?.let(Context::toString)
+            val f = a.getOrNull(1) as? Function
+            if (label == null || f == null) fail(l.file, "a menu item needs a label and a function") else items(label, f)
+        }
+        define("playerMenu") { a ->
+            menuItem(a) { label, f -> l.api.playerMenu { name -> listOf(MenuItem(label) { call(l, f) { arrayOf(name) } }) } }
+            null
+        }
+        define("serverMenu") { a ->
+            menuItem(a) { label, f -> l.api.serverMenu { listOf(MenuItem(label) { call(l, f) { emptyArray() } }) } }
+            null
+        }
+        define("command") { a ->
+            val name = a.getOrNull(0)?.let(Context::toString)?.removePrefix("/")
+            val f = a.getOrNull(1) as? Function
+            if (name.isNullOrBlank() || f == null) {
+                fail(l.file, "psst.command needs a name and a function")
+            } else {
+                l.api.command(name) { args -> call(l, f) { arrayOf(args) } }
+            }
+            null
+        }
+        define("prompt") { a ->
+            val spec = a.firstOrNull() as? Scriptable ?: return@define null
+            val buttons = (prop(spec, "buttons") as? Scriptable)?.let { list ->
+                list.ids.filterIsInstance<Int>().mapNotNull { i ->
+                    val b = ScriptableObject.getProperty(list, i) as? Scriptable ?: return@mapNotNull null
+                    val run = prop(b, "run") as? Function
+                    Prompts.Action(text(b, "label") ?: "OK", prop(b, "primary") == true) { if (run != null) call(l, run) { emptyArray() } }
+                }
+            }.orEmpty()
+            val seconds = (prop(spec, "seconds") as? Number)?.toLong() ?: 0
+            val prompt = Prompts.Prompt(text(spec, "title") ?: l.file, text(spec, "text").orEmpty(), Theme.ACCENT, buttons, text(spec, "face"), seconds * 1_000)
+            l.prompts.removeIf { it.expired() }
+            l.prompts += prompt
+            Prompts.show(prompt)
+            function { Prompts.dismiss(prompt) }
+        }
+        fun timer(a: Array<Any?>, repeat: Boolean): Function? {
+            val ms = (a.getOrNull(0) as? Number)?.toLong()
+            val f = a.getOrNull(1) as? Function
+            if (ms == null || f == null) {
+                fail(l.file, "a timer needs milliseconds and a function")
+                return null
+            }
+            if (timers.size >= MAX_TIMERS) {
+                fail(l.file, "too many timers")
+                return null
+            }
+            val cancel = timers.add(System.currentTimeMillis(), ms, repeat, l to f)
+            return function { cancel() }
+        }
+        define("after") { a -> timer(a, false) }
+        define("every") { a -> timer(a, true) }
+        define("save") { a ->
+            val key = a.getOrNull(0)?.let(Context::toString)
+            val value = a.getOrNull(1)?.takeIf { it !is Undefined }?.let(Context::toString)
+            if (key != null && !key.startsWith(SETTING) && !l.store.set(key, value)) fail(l.file, "psst.save: its file is full")
+            null
+        }
+        define("load") { a -> a.firstOrNull()?.let(Context::toString)?.let { l.store[it] } }
+        define("setting") { a ->
+            val key = a.getOrNull(0)?.let(Context::toString) ?: return@define null
+            val s = Setting(key, a.getOrNull(1)?.let(Context::toString) ?: key, a.getOrNull(2) == true)
+            l.settings.removeIf { it.key == key }
+            l.settings += s
+            function { l.on(s) }
+        }
+        define("server") { _ ->
+            Packs.address()?.let { address ->
+                val server = cx.newObject(scope)
+                ScriptableObject.putProperty(server, "address", address)
+                ScriptableObject.putProperty(server, "subServer", Psst.profile().subServer())
+                server
+            }
         }
         define("send") { a ->
             val mc = Minecraft.getInstance()

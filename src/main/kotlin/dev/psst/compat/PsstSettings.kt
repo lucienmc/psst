@@ -711,6 +711,9 @@ object PsstSettings {
                         }
                         g.drawString(font, text, x, y, color, false)
                     })
+                    for (toggle in Scripts.toggles(file)) {
+                        add(Toggle("$file: ${toggle.label}", toggle.get, toggle.set, { toggle.start }))
+                    }
                     add(Toggle("$file may send commands and chat", { Scripts.allows(file, "send") }, { Scripts.allow(file, "send", it) }, { false })) {
                         sends()
                         description = "psst.send: as if you typed it. Off, the script's sends are refused and logged"

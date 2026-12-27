@@ -30,6 +30,9 @@ interface PsstApi {
     /** Lines, formatting stripped, that [pattern] finds anywhere stay out of the chat, as a filter of the config's would. */
     fun hideLines(pattern: Regex): Registration
 
+    /** "/[name] args" typed in the chat runs [run] with what follows the name, and isn't sent to the server. */
+    fun command(name: String, run: (args: String) -> Unit): Registration
+
     /** Called for each new line in the chat, as it comes. */
     fun onLine(listener: (LineEvent) -> Unit): Registration
 

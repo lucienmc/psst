@@ -348,6 +348,16 @@ public abstract class ChatScreenMixin extends Screen {
                 return;
             }
         }
+        // a plugin's or script's own command: run here, not sent
+        if (text.startsWith("/") && Plugins.command(text.substring(1))) {
+            if (addToHistory) minecraft.gui.getChat().addRecentChat(text);
+            //? if <1.21 {
+            cir.setReturnValue(true);
+            //?} else {
+            /*cir.cancel();
+            *///?}
+            return;
+        }
         Game.typed(text);
         // commands still run as typed; the rest goes where the open tab sends it
         if (text.isEmpty() || text.startsWith("/") || minecraft.player == null) return;

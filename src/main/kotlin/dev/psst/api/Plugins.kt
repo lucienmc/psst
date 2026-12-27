@@ -19,12 +19,13 @@ internal object Plugins {
     private val serverMenus = Registry<() -> List<MenuItem>>()
     private val ownLines = Registry<(String) -> Boolean>()
     private val hides = Registry<Pattern>()
+    private val commands = Registry<Pair<String, (String) -> Unit>>()
     private val lineListeners = Registry<(LineEvent) -> Unit>()
     private val dmListeners = Registry<(String, String) -> Unit>()
     private val sentListeners = Registry<() -> Unit>()
     private val tabHiders = Registry<() -> Boolean>()
     private val all = listOf(
-        profiles, channels, playerMenus, serverMenus, ownLines, hides, lineListeners, dmListeners, sentListeners, tabHiders,
+        profiles, channels, playerMenus, serverMenus, ownLines, hides, lineListeners, dmListeners, sentListeners, tabHiders, commands,
     )
 
     /** The mods whose plugin was found: their name, and whether it started. */
@@ -64,6 +65,8 @@ internal object Plugins {
 
         override fun hideLines(pattern: Regex) = hides.add(owner, scope, pattern.toPattern())
 
+        override fun command(name: String, run: (String) -> Unit) = commands.add(owner, scope, name.lowercase() to run)
+
         override fun onLine(listener: (LineEvent) -> Unit) = lineListeners.add(owner, scope, listener)
 
         override fun onDm(listener: (String, String) -> Unit) = dmListeners.add(owner, scope, listener)
@@ -96,6 +99,15 @@ internal object Plugins {
     /** Whether a plugin shows something else on the player list's key. */
     @JvmStatic
     fun hidesTabList(): Boolean = tabHiders.at(Packs.address()).any { it() }
+
+    /** Runs the command typed, without its "/", if a plugin or script has it here: then it isn't the server's. */
+    @JvmStatic
+    fun command(typed: String): Boolean {
+        val name = typed.substringBefore(' ').lowercase()
+        val run = commands.at(Packs.address()).firstOrNull { it.first == name }?.second ?: return false
+        runCatching { run(typed.substringAfter(' ', "")) }.onFailure { Psst.LOG.warn("A plugin's command failed", it) }
+        return true
+    }
 
     /** You sent a chat message (not a command). */
     @JvmStatic
