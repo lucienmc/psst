@@ -15,6 +15,7 @@ import dev.psst.chat.Players
 import dev.psst.chat.Replacements
 import dev.psst.compat.Game
 import dev.psst.compat.PsstSettings
+import dev.psst.script.EditorTypes
 import dev.psst.script.Scripts
 import dev.psst.server.PackPrompts
 import dev.psst.server.PackRules
@@ -122,6 +123,7 @@ object Psst : ClientModInitializer {
     override fun onInitializeClient() {
         // the mods' packs are all there at this point: their jars are, whatever order mods start in
         Packs.load()
+        EditorTypes.write()
         reload()
         Theme.gameLook = ChatFrame::inGame
         PackRules.register()

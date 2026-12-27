@@ -37,6 +37,11 @@ Every field, with what it is for, is in
 Rather than writing regexes by hand, you can right-click a player's line in the chat and choose Sort as › Teach
 Psst this chat…. It writes a pack from that line.
 
+## In VS Code
+
+Open the folder `config/psst/` of your game (or of the Modrinth profile): Psst writes `psst.d.ts` and `jsconfig.json`
+there, so packs and scripts get completion, documentation on hover and type errors. In this repository it works as is.
+
 ## `scripts/`: scripts
 
 Copy one to `config/psst/scripts/`, then run `/psst reload`.
