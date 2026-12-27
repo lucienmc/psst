@@ -217,8 +217,10 @@ class PsstConfig {
         var prefix: String = "",
         /** Part of the address of the server it is for ("skyblock.net"), for the player's own; empty for every server. */
         var address: String = "",
+        /** A regex on its own lines that are in Global too (an event's results); empty for none. */
+        var news: String = "",
     ) {
-        fun copy() = ChatTab(name, short, enabled, pattern, switch, badge, servers, color, icon, prefix, address)
+        fun copy() = ChatTab(name, short, enabled, pattern, switch, badge, servers, color, icon, prefix, address, news)
 
         fun serverList(): List<String> = servers.split(',').map { it.trim().lowercase() }.filter { it.isNotEmpty() }
     }

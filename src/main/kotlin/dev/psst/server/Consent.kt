@@ -18,6 +18,10 @@ object Consent {
                 if (channel.prefix.isNotBlank()) lines += "Puts \"${channel.prefix}\" before what you type in #${channel.name}"
             }
             for (replacement in preset.replacements) lines += "Changes what you send: $replacement"
+            preset.menus?.let { menus ->
+                for (item in menus.player) lines += "\"${item.label}\" on a player sends /${item.command.removePrefix("/")}"
+                for (item in menus.server) lines += "\"${item.label}\" in # Server's menu sends /${item.command.removePrefix("/")}"
+            }
             preset.servers?.takeIf { it.url.isNotBlank() }?.let { lines += "Fetches ${it.url} every few seconds, to know which server you are on" }
         }
         for (script in pack.scripts.keys) lines += "Runs the script $script"

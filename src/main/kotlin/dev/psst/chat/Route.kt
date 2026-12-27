@@ -15,6 +15,8 @@ class Route<C>(
     val theirs: Boolean = false,
     /** The config's and the pack's channels whose lines it is. */
     val matches: List<C> = emptyList(),
+    /** Whether it is out of Global for being theirs, unless each of those takes it for news. */
+    val elsewhere: Boolean = matches.isNotEmpty(),
 ) {
     /** In the channel of a mod's or a script's. */
     fun inOwner(channel: C) = channel in owners
@@ -31,7 +33,7 @@ class Route<C>(
      * In Global: a player's line in no channel, and the server's where # Server is off or it answers a command just
      * sent ([reply]).
      */
-    fun inGlobal(serverOn: Boolean, reply: Boolean) = !theirs && !ad && matches.isEmpty() && (player || reply || !serverOn)
+    fun inGlobal(serverOn: Boolean, reply: Boolean) = !theirs && !ad && !elsewhere && (player || reply || !serverOn)
 
     /** In the game's own chat with no tab open, which has all that no channel took away. */
     val inGame get() = !theirs && !ad

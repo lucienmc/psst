@@ -2,6 +2,8 @@ package dev.psst.chat
 
 import dev.psst.Psst
 import dev.psst.PsstConfig
+import dev.psst.server.Pack
+import dev.psst.server.Packs
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 
@@ -13,8 +15,8 @@ import net.minecraft.network.chat.Component
 object ActionBarLines {
     private var patterns: List<Regex> = emptyList()
 
-    fun reload(config: PsstConfig) {
-        patterns = config.actionBarLines.mapNotNull { runCatching { Regex(it) }.getOrNull() }
+    fun reload(config: PsstConfig, packs: List<Pack> = Packs.here()) {
+        patterns = (config.actionBarLines + packs.flatMap { it.preset?.actionBar.orEmpty() }).mapNotNull { runCatching { Regex(it) }.getOrNull() }
         dev.psst.ui.ChatApp.relayout()
     }
 

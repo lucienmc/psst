@@ -17,6 +17,7 @@ import dev.psst.chat.Speakers
 import dev.psst.compat.Game
 import dev.psst.compat.PsstSettings
 import dev.psst.script.Scripts
+import dev.psst.server.PackRules
 import dev.psst.server.Packs
 import dev.psst.server.VanillaProfile
 import dev.psst.ui.ChatApp
@@ -101,7 +102,7 @@ object Psst : ClientModInitializer {
         val c = config
         val packs = Packs.here()
         ChatFilters.reload(c, packs)
-        ActionBarLines.reload(c)
+        ActionBarLines.reload(c, packs)
         Replacements.reload(c, packs)
         DmTabs.reload()
     }
@@ -109,6 +110,7 @@ object Psst : ClientModInitializer {
     /** The packs and scripts read from their files again, and all that is made of them. */
     fun reread() {
         Packs.load()
+        PackRules.register()
         reload()
         Scripts.reload()
     }
@@ -121,6 +123,7 @@ object Psst : ClientModInitializer {
         Packs.load()
         reload()
         Theme.gameLook = ChatFrame::inGame
+        PackRules.register()
         Plugins.start()
         Scripts.reload()
         ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->

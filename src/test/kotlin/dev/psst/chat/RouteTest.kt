@@ -59,4 +59,11 @@ class RouteTest {
         assertTrue(counted.spam)
         assertTrue(counted.channels.isEmpty())
     }
+
+    @Test
+    fun aChannelsNewsIsGlobalsToo() {
+        val route = Route(ad = false, player = false, matches = listOf("Arena"), elsewhere = false)
+        assertTrue(route.inChannel("Arena"))
+        assertTrue(route.inGlobal(serverOn = false, reply = false))
+    }
 }

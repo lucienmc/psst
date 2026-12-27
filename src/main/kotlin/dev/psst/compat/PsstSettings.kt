@@ -414,7 +414,7 @@ object PsstSettings {
                     title = { it.name }
                     enabled = ChatTab::enabled
                     noun = "channel"
-                    key = { listOf(it.name, it.short, it.enabled, it.pattern, it.switch, it.badge, it.servers, it.color, it.icon, it.prefix, it.address) }
+                    key = { listOf(it.name, it.short, it.enabled, it.pattern, it.switch, it.badge, it.servers, it.color, it.icon, it.prefix, it.address, it.news) }
                     copy = { it.copy() }
                 }) {
                     text("Name", ChatTab::name) { cleaner = { it.trim() } }
@@ -431,6 +431,10 @@ object PsstSettings {
                     }
                     regex("Lines it shows", ChatTab::pattern) {
                         description = "Found anywhere in the line, formatting stripped: ^\\[L\\] for lines starting with [L]"
+                        check = ::regexCheck
+                    }
+                    regex("Also in Global", ChatTab::news) {
+                        description = "Of its lines, those that are in Global too; empty: none"
                         check = ::regexCheck
                     }
                     text("Command on opening", ChatTab::switch) {

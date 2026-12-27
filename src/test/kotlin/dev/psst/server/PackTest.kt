@@ -80,4 +80,10 @@ class PackTest {
         assertTrue("Sends /local when you open #Local" in summary, summary.toString())
         assertTrue("Runs the script a.js" in summary)
     }
+
+    @Test
+    fun menuCommandsTakeThePlayersName() {
+        assertEquals("is visit Bob", PackRules.command("/is visit {name}", "Bob"))
+        assertEquals("spawn", PackRules.command("spawn", null))
+    }
 }

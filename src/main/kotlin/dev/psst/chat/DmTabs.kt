@@ -132,12 +132,14 @@ object DmTabs {
     /** Where a line that is no DM goes, formatting stripped, see [Route]; [player] as [ServerSenders] tells it. */
     private fun route(text: String, player: Boolean = isPlayer(text)): Route<Tab> {
         val owners = channelTabs().filter { val c = it.channel!!; c.shown() && c.owns(text) }
+        val matches = here().filter { it.regex!!.containsMatchIn(text) }
         return Route(
             ad = Ads.isAd(text),
             player = player,
             owners = owners,
             theirs = owners.any { !it.channel!!.news(text) },
-            matches = here().filter { it.regex!!.containsMatchIn(text) },
+            matches = matches,
+            elsewhere = matches.any { !isNews(it, text) },
         )
     }
 
@@ -308,6 +310,10 @@ object DmTabs {
     private fun read(tab: Tab?) {
         if (tab == null) globalUnread = 0 else tab.unread = 0
     }
+
+    /** Whether a line of the channel's is in Global too. */
+    private fun isNews(tab: Tab, text: String): Boolean =
+        tab.custom!!.news.takeIf { it.isNotBlank() }?.let { runCatching { Regex(it) }.getOrNull() }?.containsMatchIn(text) == true
 
     /** Whether a line of Global's is news there: not your own, nor a muted player's. */
     private fun globalNews(text: String): Boolean {

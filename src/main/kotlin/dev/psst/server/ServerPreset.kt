@@ -30,6 +30,10 @@ class ServerPreset(
     var filters: List<PsstConfig.ChatFilter> = emptyList(),
     /** "regex => replacement", applied to what you send on its addresses, after your own. */
     var replacements: List<String> = emptyList(),
+    /** Regexes on server lines shown over the hotbar instead of in the chat, on its addresses. */
+    var actionBar: List<String> = emptyList(),
+    /** Items it adds to right-click menus: a player's, and # Server's. */
+    var menus: Menus? = null,
 ) {
     /**
      * Regexes on a line, formatting stripped, with the named groups `name`, `message` and, if it has one, `rank`.
@@ -57,6 +61,11 @@ class ServerPreset(
     )
 
     class ServerLines(var fromStrangers: String? = null)
+
+    class Menus(var player: List<MenuEntry> = emptyList(), var server: List<MenuEntry> = emptyList())
+
+    /** Sends [command], with `{name}` the player's in a player's menu. [icon] is a short glyph. */
+    class MenuEntry(var label: String = "", var command: String = "", var icon: String = "", var danger: Boolean = false)
 
     /** Lists of players, one JSON document per server at [url] (`{server}` in it), our UUID in its [players] array. */
     class Servers(
