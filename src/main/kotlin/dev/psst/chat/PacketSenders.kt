@@ -1,5 +1,6 @@
 package dev.psst.chat
 
+import dev.psst.api.ChatLine
 /**
  * Who the server says sent a chat message, from the player chat packets (a signed message names its sender), kept
  * a moment to be matched with the line that shows it: this is how a server with no preset still has its senders,

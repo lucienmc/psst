@@ -1,7 +1,7 @@
 package dev.psst.skyblock
 
 import dev.psst.chat.ChannelScope
-import dev.psst.chat.ChatLine
+import dev.psst.api.ChatLine
 import dev.psst.server.PromptTracker
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse

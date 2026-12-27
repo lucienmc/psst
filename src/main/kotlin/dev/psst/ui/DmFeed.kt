@@ -4,7 +4,7 @@ import dev.pane.Input
 import dev.pane.Slots
 import dev.pane.Theme
 import dev.psst.Psst
-import dev.psst.chat.ChatLine
+import dev.psst.api.ChatLine
 import dev.psst.chat.DmTabs
 import dev.psst.compat.Game
 import net.minecraft.ChatFormatting

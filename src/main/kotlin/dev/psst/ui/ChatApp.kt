@@ -18,7 +18,7 @@ import dev.psst.chat.Ads
 import dev.psst.chat.ChatAccess
 import dev.psst.chat.ChatFilters
 import dev.psst.chat.ChatHistory
-import dev.psst.chat.ChatLine
+import dev.psst.api.ChatLine
 import dev.psst.chat.DmTabs
 import dev.psst.chat.FilterSuggest
 import dev.psst.chat.Links

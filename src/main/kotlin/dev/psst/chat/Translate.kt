@@ -5,6 +5,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import dev.psst.Psst
 import dev.psst.PsstConfig
+import dev.psst.api.Prompt
 import net.minecraft.client.Minecraft
 import java.net.URI
 import java.net.URLEncoder

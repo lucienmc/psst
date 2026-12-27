@@ -1,6 +1,6 @@
 package dev.psst.api
 
-import dev.psst.chat.ChatLine
+import dev.psst.api.ChatLine
 
 /**
  * What a plugin can do to Psst: it is handed this once, from [PsstPlugin.onPsst], and registers what it adds, each
@@ -29,6 +29,18 @@ interface PsstApi {
 
     /** Lines, formatting stripped, that [pattern] finds anywhere stay out of the chat, as a filter of the config's would. */
     fun hideLines(pattern: Regex): Registration
+
+    /** Shows [prompt]; closing the registration takes it away unanswered. */
+    fun prompt(prompt: Prompt): Registration
+
+    /** The prompts standing, newest first: for a mod that shows them somewhere of its own too. */
+    fun prompts(): List<Prompt>
+
+    /** Which of the network's servers we are on, where the server's pack can tell; else null. */
+    fun subServer(): String?
+
+    /** A channel of yours is shown now, or no longer: the chat drawn again. */
+    fun refresh()
 
     /** "/[name] args" typed in the chat runs [run] with what follows the name, and isn't sent to the server. */
     fun command(name: String, run: (args: String) -> Unit): Registration

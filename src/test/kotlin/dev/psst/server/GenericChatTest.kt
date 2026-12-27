@@ -1,6 +1,6 @@
 package dev.psst.server
 
-import dev.psst.chat.ChatLine
+import dev.psst.api.ChatLine
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test

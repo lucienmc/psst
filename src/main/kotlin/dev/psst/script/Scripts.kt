@@ -5,12 +5,14 @@ import com.google.gson.reflect.TypeToken
 import dev.pane.Theme
 import dev.psst.Psst
 import dev.psst.api.Channel
+import dev.psst.api.ChatLine
 import dev.psst.api.LineEvent
 import dev.psst.api.MenuItem
 import dev.psst.api.Plugins
+import dev.psst.api.Prompt
+import dev.psst.api.PromptAction
 import dev.psst.api.PsstApi
 import dev.psst.api.Scope
-import dev.psst.chat.ChatLine
 import dev.psst.chat.Prompts
 import dev.psst.compat.Game
 import dev.psst.server.Packs
@@ -47,7 +49,7 @@ object Scripts {
         val store = ScriptStore(FabricLoader.getInstance().configDir.resolve("psst/script-data/" + file.replace('/', '_') + ".json"))
 
         /** The prompts it showed, to take away with it. */
-        val prompts = ArrayList<Prompts.Prompt>()
+        val prompts = ArrayList<Prompt>()
 
         /** The toggles it asked for in the settings: key, label and how it starts. */
         val settings = ArrayList<Setting>()
@@ -258,11 +260,11 @@ object Scripts {
                 list.ids.filterIsInstance<Int>().mapNotNull { i ->
                     val b = ScriptableObject.getProperty(list, i) as? Scriptable ?: return@mapNotNull null
                     val run = prop(b, "run") as? Function
-                    Prompts.Action(text(b, "label") ?: "OK", prop(b, "primary") == true) { if (run != null) call(l, run) { emptyArray() } }
+                    PromptAction(text(b, "label") ?: "OK", prop(b, "primary") == true) { if (run != null) call(l, run) { emptyArray() } }
                 }
             }.orEmpty()
             val seconds = (prop(spec, "seconds") as? Number)?.toLong() ?: 0
-            val prompt = Prompts.Prompt(text(spec, "title") ?: l.file, text(spec, "text").orEmpty(), Theme.ACCENT, buttons, text(spec, "face"), seconds * 1_000)
+            val prompt = Prompt(text(spec, "title") ?: l.file, text(spec, "text").orEmpty(), Theme.ACCENT, buttons, text(spec, "face"), seconds * 1_000)
             l.prompts.removeIf { it.expired() }
             l.prompts += prompt
             Prompts.show(prompt)

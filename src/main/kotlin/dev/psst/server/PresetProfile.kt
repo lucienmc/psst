@@ -2,7 +2,7 @@ package dev.psst.server
 
 import dev.psst.Psst
 import dev.psst.api.ServerProfile
-import dev.psst.chat.ChatLine
+import dev.psst.api.ChatLine
 import dev.psst.chat.Players
 
 /**

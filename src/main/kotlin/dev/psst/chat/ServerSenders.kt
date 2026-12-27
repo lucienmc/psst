@@ -1,6 +1,7 @@
 package dev.psst.chat
 
 import dev.psst.Psst
+import dev.psst.api.ChatLine
 
 /**
  * Server lines that look like a player's chat: as the server's profile tells ([dev.psst.api.ServerProfile.isServerLine]),

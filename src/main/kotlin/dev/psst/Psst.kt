@@ -7,7 +7,7 @@ import dev.psst.api.ServerProfile
 import dev.psst.chat.ActionBarLines
 import dev.psst.chat.ChatFilters
 import dev.psst.chat.ChatHistory
-import dev.psst.chat.ChatLine
+import dev.psst.api.ChatLine
 import dev.psst.chat.DmAlerts
 import dev.psst.chat.DmTabs
 import dev.psst.chat.History

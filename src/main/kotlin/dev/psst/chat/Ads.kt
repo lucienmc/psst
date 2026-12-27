@@ -4,6 +4,7 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import dev.psst.Psst
 import dev.psst.PsstConfig
+import dev.psst.api.ChatLine
 import net.minecraft.client.Minecraft
 import java.nio.file.Files
 import java.nio.file.Path

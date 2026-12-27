@@ -1,6 +1,6 @@
 package dev.psst.server
 
-import dev.psst.chat.ChatLine
+import dev.psst.api.ChatLine
 
 /**
  * The chat shapes most servers share, tried where no preset knows the server: "[VIP] Bob: hi", "Bob » hi",

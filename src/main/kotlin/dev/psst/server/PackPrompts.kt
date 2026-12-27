@@ -2,6 +2,8 @@ package dev.psst.server
 
 import dev.pane.Theme
 import dev.psst.Psst
+import dev.psst.api.Prompt
+import dev.psst.api.PromptAction
 import dev.psst.chat.DmAlerts
 import dev.psst.chat.DmTabs
 import dev.psst.chat.Prompts
@@ -14,7 +16,7 @@ import net.minecraft.sounds.SoundEvents
 object PackPrompts {
     private class Rule(val pack: Pack, val rule: ServerPreset.PromptRule) {
         val tracker = PromptTracker(rule)
-        var shown: Prompts.Prompt? = null
+        var shown: Prompt? = null
         var name = ""
         var text = ""
         var askedAt = 0L
@@ -66,11 +68,11 @@ object PackPrompts {
     private fun show(r: Rule, ms: Long) {
         r.clear()
         val buttons = r.rule.buttons.map { b ->
-            Prompts.Action(b.label, b.primary) { Game.sendCommand(PackRules.command(b.command, r.name)) }
+            PromptAction(b.label, b.primary) { Game.sendCommand(PackRules.command(b.command, r.name)) }
         }
         val nick = DmTabs.nick(r.name)
         val text = if (nick != null) r.text.replace(r.name, nick) else r.text
-        val prompt = Prompts.Prompt(r.rule.title, text, Theme.ORANGE, buttons, r.name.ifEmpty { null }, ms.coerceAtLeast(1))
+        val prompt = Prompt(r.rule.title, text, Theme.ORANGE, buttons, r.name.ifEmpty { null }, ms.coerceAtLeast(1))
         r.shown = prompt
         Prompts.show(prompt)
     }

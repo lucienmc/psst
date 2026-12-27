@@ -2,7 +2,9 @@ package dev.psst.api
 
 import dev.pane.PopupMenu
 import dev.psst.Psst
-import dev.psst.chat.ChatLine
+import dev.psst.chat.DmTabs
+import dev.psst.chat.Prompts
+import dev.psst.api.ChatLine
 import dev.psst.server.Packs
 import net.fabricmc.loader.api.FabricLoader
 import java.util.regex.Pattern
@@ -64,6 +66,17 @@ internal object Plugins {
         override fun ownLines(owns: (String) -> Boolean) = ownLines.add(owner, scope, owns)
 
         override fun hideLines(pattern: Regex) = hides.add(owner, scope, pattern.toPattern())
+
+        override fun prompt(prompt: Prompt): Registration {
+            Prompts.show(prompt)
+            return Registration { Prompts.dismiss(prompt) }
+        }
+
+        override fun prompts(): List<Prompt> = Prompts.live()
+
+        override fun subServer(): String? = Psst.profile().subServer()
+
+        override fun refresh() = DmTabs.channelsChanged()
 
         override fun command(name: String, run: (String) -> Unit) = commands.add(owner, scope, name.lowercase() to run)
 
@@ -127,5 +140,5 @@ internal object Plugins {
         for (l in listeners.at(Packs.address())) runCatching { call(l) }.onFailure { Psst.LOG.warn("A plugin's listener failed", it) }
     }
 
-    private fun item(i: MenuItem) = PopupMenu.Item(i.label, i.icon, checked = i.checked, danger = i.danger) { i.action() }
+    fun item(i: MenuItem) = PopupMenu.Item(i.label, i.icon, checked = i.checked, danger = i.danger) { i.action() }
 }

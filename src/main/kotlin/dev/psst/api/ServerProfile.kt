@@ -1,6 +1,6 @@
 package dev.psst.api
 
-import dev.psst.chat.ChatLine
+import dev.psst.api.ChatLine
 
 /**
  * What Psst needs to know about a server's chat: how a player's line, a DM received and a DM sent look, and how a

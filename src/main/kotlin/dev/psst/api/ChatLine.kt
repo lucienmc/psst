@@ -1,4 +1,4 @@
-package dev.psst.chat
+package dev.psst.api
 
 import dev.psst.Psst
 

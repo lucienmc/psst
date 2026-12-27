@@ -4,12 +4,13 @@ import dev.pane.PopupMenu
 import dev.psst.Psst
 import dev.psst.PsstConfig
 import dev.psst.api.Channel
+import dev.psst.api.ChatLine
 import dev.psst.api.Plugins
 import dev.psst.compat.Game
 import dev.psst.server.PresetProfile
 import dev.psst.ui.ChannelColors
-import dev.psst.ui.ChatTabBar
 import dev.psst.ui.ChatPeek
+import dev.psst.ui.ChatTabBar
 import dev.psst.ui.DmFeed
 import net.minecraft.ChatFormatting
 import net.minecraft.client.GuiMessageTag
@@ -557,7 +558,7 @@ object DmTabs {
     fun isChannel(tab: Tab?): Boolean = tab?.channel != null
 
     /** The channel's right-click menu, for another mod's channel. */
-    fun channelMenu(tab: Tab) = tab.channel?.menu().orEmpty()
+    fun channelMenu(tab: Tab) = tab.channel?.menu().orEmpty().map(Plugins::item)
 
     /** Global, the config's tabs, then the players': as Ctrl+1-9 and Ctrl+Tab go through them. */
     fun order(): List<Tab?> = listOf<Tab?>(null) + channels() + tabs()

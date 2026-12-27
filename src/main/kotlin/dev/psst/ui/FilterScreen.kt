@@ -10,7 +10,7 @@ import dev.psst.PsstConfig
 import dev.psst.chat.ActionBarLines
 import dev.psst.chat.ChatAccess
 import dev.psst.chat.ChatFilters
-import dev.psst.chat.ChatLine
+import dev.psst.api.ChatLine
 import dev.psst.chat.FilterSuggest
 import dev.psst.compat.Game
 import net.minecraft.ChatFormatting

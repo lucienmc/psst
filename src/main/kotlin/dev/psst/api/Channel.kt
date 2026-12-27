@@ -1,6 +1,5 @@
 package dev.psst.api
 
-import dev.pane.PopupMenu
 import dev.pane.Theme
 
 /**
@@ -17,7 +16,7 @@ abstract class Channel(val name: String, val short: String) {
     /** Whether the channel is there now: on in its settings, and of use where we are. */
     abstract fun shown(): Boolean
 
-    /** Its color: the stripe of its lines in the compact chat, its # in the sidebar. A [Theme] token. */
+    /** Its color (ARGB): the stripe of its lines in the compact chat, its # in the sidebar. */
     open fun color(): Int = Theme.ACCENT
 
     /** Its unread count as a red badge rather than a dim number. */
@@ -27,5 +26,5 @@ abstract class Channel(val name: String, val short: String) {
     open fun prefix(): String? = null
 
     /** What its right-click menu offers. */
-    open fun menu(): List<PopupMenu.Item> = emptyList()
+    open fun menu(): List<MenuItem> = emptyList()
 }
