@@ -46,6 +46,11 @@ class ParleyConfig {
     /** Players' tabs show a dot, green while they are in the server's player list. */
     var dmOnlineDots = true
 
+    /** How a player's ping shows in the members list, the player list and the hover card: in ms, or as three bars. */
+    enum class PingStyle { NUMBER, BARS }
+
+    var pingStyle = PingStyle.NUMBER
+
     /** Ads, player chat said again and again: in their own channel, hidden, or left in the chat. */
     enum class AdsMode { CHANNEL, HIDE, OFF }
 

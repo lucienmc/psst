@@ -7,6 +7,7 @@ import dev.pane.ScrollBar
 import dev.pane.Slots
 import dev.pane.Theme
 import dev.parley.Parley
+import dev.parley.ParleyConfig
 import dev.parley.chat.DmTabs
 import dev.parley.chat.Players
 import dev.parley.chat.Vibes
@@ -323,8 +324,10 @@ object MembersPanel {
         // as the player list colors them, or did last
         // as the player list colors them, or did last: a gradient letter by letter; dimmed while offline
         val colors = m.info?.let { NameColors.listColors(shown(it), m.name) } ?: Players.colors(m.name)
-        val ping = if (m.online) ping(m.info!!.latency) else null
-        val pingW = (ping?.let { font.width(it.first) * PING_SCALE }?.toInt() ?: 0) + if (unread) 6 else 0
+        val ping = if (m.online) m.info!!.latency else null
+        val bars = Parley.config.pingStyle == ParleyConfig.PingStyle.BARS
+        val scale = if (bars) 1f else PING_SCALE
+        val pingW = (ping?.let { PlayerRows.pingWidth(font, it) * scale }?.toInt() ?: 0) + if (unread) 6 else 0
         if (unread) g.fill(x + w - 5 - pingW, y + 4, x + w - 2 - pingW, y + 7, Theme.YELLOW)
         val textX = x + 3 + FACE + 4
         val label = DmTabs.nick(m.name) ?: m.name
@@ -339,18 +342,10 @@ object MembersPanel {
         } else {
             g.drawString(font, fitted, textX, y + 2, PlayerRows.offline(colors?.first() ?: Theme.TEXT), false)
         }
-        if (ping != null) {
-            g.pose().pushPose()
-            g.pose().translate(x + w - 5f - pingW + (if (unread) 6 else 0), y + 4f, 0f)
-            g.pose().scale(PING_SCALE, PING_SCALE, 1f)
-            g.drawString(font, ping.first, 0, 0, ping.second, false)
-            g.pose().popPose()
-        }
+        if (ping != null) PlayerRows.ping(g, font, x + w - 5, y + 2, ping, PING_SCALE, 2)
     }
 
     private const val PING_SCALE = 0.5f
-
-    private fun ping(ms: Int): Pair<String, Int> = PlayerRows.pingText(ms) to PlayerRows.pingColor(ms)
 
     /** A click on a member opens their card; on a heading folds its group; on the find box, it takes the keys. True if it was on the list. */
     @JvmStatic

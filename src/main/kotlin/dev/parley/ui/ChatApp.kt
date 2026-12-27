@@ -730,8 +730,9 @@ object ChatApp {
             }
         } else {
             ChatFrame.messagePanel(g, x0, 0, x1, bottom)
-            // the input's box, on its own under the messages: its edge in the channel's color while it has the keys
-            Theme.well(g, x0, height - FIELD_H, x1 - x0, FIELD_H, if (input?.isFocused != false) ChatFrame.color() else Theme.EDGE)
+            // the input's box, on its own under the messages: a line in the channel's color under it while it has the keys
+            g.fill(x0, height - FIELD_H, x1, height, Theme.FIELD)
+            if (input?.isFocused != false) g.fill(x0, height - 1, x1, height, ChatFrame.color())
         }
         header(g, font, x0, x1, tab, mx, my)
 

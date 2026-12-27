@@ -111,8 +111,8 @@ Brand, design system and conventions: https://claude.ai/artifact/6RqCf1CHdVzaHbA
 - **The app's own look** is flat and dark over the dimmed game: see-through columns (`ChatFrame.panel`) a gap apart, no
   outlines, text with its shadow, the open channel's row raised with a bar of its color, unread counts yellow, channels by
   icon or letter (`ChatTabBar.mark`). Only the message window says what is open by its color (`ChatFrame.messagePanel`: a
-  tint and a bar along its top; the input's edge); the lists stay neutral. `Theme.gameLook` is on while the chat app is
-  open, in either look, for the controls Pane draws. No accent.
+  tint and a bar along its top; the input's edge); the lists stay neutral. Pane's controls are flat here:
+  `Theme.gameLook` is on only while the chat is open in the game's look. No accent.
 - **Snapped lists** (`chatWindowSnap`): the channels and the members at the screen's sides, the window only the messages.
   Both are drawn, clicked and scrolled between `ChatFrame.lists()` and `messages()`, which give them the screen as
   their frame; anything else asking `ChatFrame.x/y/w/h` gets the window.

@@ -3,6 +3,8 @@ package dev.parley.ui
 import dev.pane.ScrollBar
 import dev.pane.Slots
 import dev.pane.Theme
+import dev.parley.Parley
+import dev.parley.ParleyConfig
 import dev.parley.chat.DmTabs
 import dev.parley.chat.Vibes
 import dev.parley.compat.Game
@@ -24,7 +26,7 @@ import net.minecraft.world.scores.Scoreboard
 /**
  * The player list (Tab) in Pane's look, in place of the game's: a flat panel, the server's header and footer, then
  * the players in sections (favorites, whom you DM, everyone else), each a face, the name as the server colors it,
- * your nick and notes for them, and the ping in ms in a column of its own. Shrunk to fit when the server is full,
+ * your nick and notes for them, and the ping in a column of its own. Shrunk to fit when the server is full,
  * then scrolled with the wheel while Tab is held; a click while it shows opens it as a screen ([TabListScreen]).
  */
 object TabList {
@@ -153,7 +155,8 @@ object TabList {
         // one section alone needs no heading of its own: the panel's says it
         val headed = groups.size > 1
 
-        val pingW = PING_W + if (objective != null) SCORE_W else 0
+        val bars = Parley.config.pingStyle == ParleyConfig.PingStyle.BARS
+        val pingW = (if (bars) BARS_W else PING_W) + if (objective != null) SCORE_W else 0
         val natural = (cells.values.maxOfOrNull { it.width } ?: 60) + FACE + 4 + pingW
         val cellW = natural.coerceIn(MIN_CELL, MAX_CELL)
         val most = groups.maxOfOrNull { it.players.size } ?: 1
@@ -276,17 +279,11 @@ object TabList {
         val color = if (info.gameMode == GameType.SPECTATOR) Theme.FAINT else Theme.TEXT
         g.drawString(font, Language.getInstance().getVisualOrder(text), x + FACE + 3, y + 1, color, false)
         if (score != null) g.drawString(font, score.toString(), x + w - pingW + 2, y + 1, Theme.MUTED, false)
-        ping(g, font, x + w, y + 1, info.latency)
+        PlayerRows.ping(g, font, x + w, y + 1, info.latency)
     }
 
     private fun cut(font: Font, text: Component, width: Int): FormattedText =
         FormattedText.composite(font.substrByWidth(text, maxOf(0, width - font.width("…"))), FormattedText.of("…"))
-
-    /** The ping in ms, its right edge at [right]. */
-    private fun ping(g: GuiGraphics, font: Font, right: Int, y: Int, ms: Int) {
-        val text = PlayerRows.pingText(ms)
-        g.drawString(font, text, right - font.width(text), y, PlayerRows.pingColor(ms), false)
-    }
 
     private val SCALES = floatArrayOf(1f, 0.9f, 0.8f, 0.7f, 0.6f, 0.5f)
     private const val MARGIN = 8
@@ -297,6 +294,7 @@ object TabList {
     private const val HEAD = 13
     private const val SECTION = 13
     private const val PING_W = 24
+    private const val BARS_W = 14
     private const val SCORE_W = 20
     private const val HINT = 12
     private const val Z = 500f

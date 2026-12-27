@@ -210,7 +210,7 @@ object UserCards {
     private fun hoverRect(): IntArray? = hover?.rect
 
     /**
-     * The small card, if a name is hovered: the face and its online dot, the name, your marks, ping as bars; under
+     * The small card, if a name is hovered: the face and its online dot, the name, your marks, ping; under
      * it the real name when you gave them a nick, and your note. On screen, over everything but menus.
      */
     @JvmStatic
@@ -257,7 +257,7 @@ object UserCards {
         Slots.face(g, h.name, x + 6, y + 4, 16)
         dot(g, x + 6, y + 4, 16, f.online)
         val textX = x + 28
-        val shown = Theme.fit(font, label, w - 28 - 14 - marks.size * 11)
+        val shown = Theme.fit(font, label, w - 28 - 6 - PlayerRows.pingWidth(font, f.ping ?: 0) - marks.size * 11)
         val nameY = if (f.nick != null) y + 5 else y + 8
         g.drawString(font, shown, textX, nameY, f.color, false)
         var ix = textX + font.width(shown) + 3
@@ -265,7 +265,7 @@ object UserCards {
             icon.draw(g, ix, nameY - 1, 1, color)
             ix += 11
         }
-        bars(g, x + w - 13, nameY, f.ping)
+        PlayerRows.ping(g, font, x + w - 5, nameY, f.ping ?: 0)
         if (f.nick != null) Theme.big(g, font, h.name, textX.toFloat(), y + 15f, Theme.FAINT, 0.75f, false)
         var ny = y + 24
         for (line in note) {

@@ -52,7 +52,7 @@ object ParleySettings {
     private fun percent(v: Int) = "$v%"
 
     private fun look(v: ParleyConfig.ChatLook) = when (v) {
-        ParleyConfig.ChatLook.APP -> "Chat app"
+        ParleyConfig.ChatLook.APP -> "Columns"
         ParleyConfig.ChatLook.GAME -> "Minecraft"
     }
 
@@ -79,6 +79,11 @@ object ParleySettings {
         ParleyConfig.MessageTime.LEFT -> "By the name"
         ParleyConfig.MessageTime.RIGHT -> "Right"
         ParleyConfig.MessageTime.HOVER -> "On hover"
+    }
+
+    private fun ping(v: ParleyConfig.PingStyle) = when (v) {
+        ParleyConfig.PingStyle.NUMBER -> "Number"
+        ParleyConfig.PingStyle.BARS -> "Bars"
     }
 
     /** The messages' preview: room for the tallest layout. */
@@ -142,7 +147,7 @@ object ParleySettings {
 
         page("Chat", PixelIcon.CHAT) {
             section {
-                toggle("Chat app", ParleyConfig::chatApp) {
+                toggle("Parley chat", ParleyConfig::chatApp) {
                     description = "The open chat with channels, faces, players and a search. Off: the game's own chat"
                 }
                 toggle("Keep the chat open after sending", ParleyConfig::keepChatOpen) {
@@ -159,6 +164,12 @@ object ParleySettings {
                     description = "Obscured ones show on a click. Mute someone from their card or a right-click. Their messages are " +
                         "never deleted, only kept from view"
                     keywords = listOf("mute", "ignore", "block", "hide")
+                }
+            }
+            section("Players") {
+                choice("Ping", ParleyConfig::pingStyle, ::ping) {
+                    description = "In the members list, the player list (Tab) and a name's hover card"
+                    keywords = listOf("latency", "ms", "bars", "number", "connection")
                 }
             }
             section("Links") {
@@ -181,14 +192,14 @@ object ParleySettings {
             }
         }
 
-        page("Look", PixelIcon.LOOK) {
+        page("Open chat", PixelIcon.LOOK) {
             section {
-                note("The chat app is off: Chat › Chat app") { !Parley.config.chatApp }
+                note("Parley chat is off: Chat › Parley chat") { !Parley.config.chatApp }
                 choice("Style", ParleyConfig::chatLook, ::look) {
-                    description = "A chat app over the screen, or the game's own chat with more to it. Chat app: channels on the left, members on the right. Minecraft: " +
+                    description = "Columns over the screen, or the game's own chat with more to it. Columns: channels on the left, members on the right. Minecraft: " +
                         "the game's own chat, in its place, with tabs over the lines, faces, cards and menus"
                     shownIf = { Parley.config.chatApp }
-                    keywords = listOf("theme", "preset", "vanilla", "discord", "integrated", "look")
+                    keywords = listOf("theme", "preset", "vanilla", "discord", "integrated", "look", "app")
                 }
             }
             section("Window") {
@@ -223,17 +234,13 @@ object ParleySettings {
                     keywords = listOf("transparency", "see-through", "alpha")
                 }
             }
-        }
-
-        page("Messages", PixelIcon.MESSAGES) {
-            section("In the open chat") {
-                note("The chat app is off: Chat › Chat app") { !Parley.config.chatApp }
-                note("Minecraft's style has the closed chat's lines: While playing") { Parley.config.chatApp && !app() }
+            section("Messages") {
+                note("Minecraft's style has the closed chat's lines: Closed chat") { Parley.config.chatApp && !app() }
                 custom("", PREVIEW_H, { g, x, y, w -> ChatApp.preview(g, x, y + 2, w, PREVIEW_H - 2) }) {
                     shownIf = ::app
                     keywords = listOf("preview", "messages", "time", "faces")
                 }
-                choice("Messages", ParleyConfig::messageLayout, ::layout) {
+                choice("Layout", ParleyConfig::messageLayout, ::layout) {
                     description = "How a message and its sender are laid out. Grouped: a player's messages in a row under their name. Compact: a small face, " +
                         "the text under the name, as wide as the chat. One line each: the name before every message"
                     shownIf = ::app
@@ -248,10 +255,10 @@ object ParleySettings {
                     shownIf = ::app
                     keywords = listOf("head", "avatar", "skin")
                 }
-                slider("Text size", ParleyConfig::textSize, 50..200) {
+                slider("Open chat text size", ParleyConfig::textSize, 50..200) {
                     step = 5
                     format = ::percent
-                    description = "The messages in the open chat app, of the game's text"
+                    description = "The open chat's messages, of the game's text"
                     shownIf = ::app
                 }
                 slider("Name and face size", ParleyConfig::messageNameSize, 50..150) {
@@ -264,21 +271,22 @@ object ParleySettings {
             }
         }
 
-        page("While playing", PixelIcon.PLAYING) {
-            section("The closed chat") {
-                note("The chat app is off: Chat › Chat app") { !Parley.config.chatApp }
+        page("Closed chat", PixelIcon.PLAYING) {
+            section {
+                note("Parley chat is off: Chat › Parley chat") { !Parley.config.chatApp }
                 custom("", FEED_H, { g, x, y, w -> ChatApp.feedPreview(g, x, y + 2, w, FEED_H - 2) }) {
                     shownIf = ::feed
                     keywords = listOf("preview")
                 }
-                toggle("Compact chat", ParleyConfig::compactChat) {
+                toggle("Faces in closed chat", ParleyConfig::compactChat) {
+                    keywords = listOf("compact", "while playing")
                     description = "The latest lines with a face for each player, fading as the chat's do"
                     shownIf = { Parley.config.chatApp }
                 }
-                slider("Text size", ParleyConfig::compactSize, 0..200) {
+                slider("Closed chat text size", ParleyConfig::compactSize, 0..200) {
                     step = 5
                     format = { if (it == 0) "Game's" else "$it%" }
-                    description = "The compact chat's lines; at 0, the game's Chat Text Size"
+                    description = "The closed chat's lines; at 0, the game's Chat Text Size"
                     shownIf = ::feed
                 }
                 slider("Width", ParleyConfig::compactWidth, 0..400) {
@@ -370,7 +378,7 @@ object ParleySettings {
 
         page("Channels", PixelIcon.CHANNELS) {
             section {
-                text("Global switches with", ParleyConfig::globalSwitch) {
+                text("Command on opening Global", ParleyConfig::globalSwitch) {
                     sends()
                     description = "Sent as /<this> on opening Global, so what is typed in it goes to everyone; empty: nothing"
                     hint = "global"
@@ -430,7 +438,7 @@ object ParleySettings {
                         description = "Found anywhere in the line, formatting stripped: ^\\[L\\] for lines starting with [L]"
                         check = ::regexCheck
                     }
-                    text("Switch with", ChatTab::switch) {
+                    text("Command on opening", ChatTab::switch) {
                         sends()
                         description = "Sent as /<this> on opening it; empty: nothing"
                         cleaner = { it.trim().removePrefix("/") }
@@ -472,7 +480,7 @@ object ParleySettings {
                         "in the chat › Show in action bar adds it"
                     check = ::regexCheck
                 }
-                add(Lines("Server senders", { Parley.config.serverSenders }, null)) {
+                add(Lines("Names that are the server", { Parley.config.serverSenders }, null)) {
                     description = "What looks like a player but is the server, as [Info] Tip: its lines go to # Server. " +
                         "Right-click one in the chat › Sort as › Server message adds it"
                     hint = "[Info] Tip"

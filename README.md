@@ -17,7 +17,7 @@ Client-side, Fabric. Built for Minecraft 1.19.2, 1.20.1, 1.21.1, 1.21.11 and 26.
   underlined and open on a click; hover one to see the address it really opens. Select text across messages and copy
   it, Ctrl+F searches the channel, `from:name` by who wrote it.
 - **Two looks.** A chat app over the screen, or Minecraft: the game's own chat in its own place, with tabs, faces,
-  cards and menus added. Settings › Look › Style.
+  cards and menus added. Settings › Open chat › Style.
 - **Players.** The members list groups who is online by rank, with ping. Hover a name for a small card, click for the
   whole one: a nickname, a note, trusted or wary, a DM a click away. Muting someone hides or blurs their messages
   without deleting anything.
