@@ -38,7 +38,8 @@ object ChatHistory {
         if (waiting.isEmpty()) return
         val rows = ArrayList(waiting)
         waiting.clear()
-        History.run { it.addChat(rows) }
+        val server = History.server
+        History.run { it.addChat(server, rows) }
     }
 
     /** The game closing: written now, before it does. */
@@ -48,12 +49,17 @@ object ChatHistory {
     }
 
     /** The account's latest lines, before those of this session, as soon as the file is open. */
-    fun restore() = History.use({ it.lastChat(RESTORED) }) { rows ->
-        ChatApp.restore(
-            rows.mapNotNull { r ->
-                val c = Game.fromJson(r.json) ?: return@mapNotNull null
-                ChatApp.Msg(c, null, r.time, r.reply, r.session)
-            },
-        )
+    fun restore() {
+        val server = History.server
+        History.use({ it.lastChat(server, RESTORED) }) { rows ->
+            // gone to another server while it was read
+            if (server != History.server) return@use
+            ChatApp.restore(
+                rows.mapNotNull { r ->
+                    val c = Game.fromJson(r.json) ?: return@mapNotNull null
+                    ChatApp.Msg(c, null, r.time, r.reply, r.session)
+                },
+            )
+        }
     }
 }

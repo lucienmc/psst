@@ -155,6 +155,12 @@ object ChatApp {
         cacheKey = emptyList()
     }
 
+    /** Every line out of view, as another server's are. */
+    fun forget() {
+        all.clear()
+        cacheKey = emptyList()
+    }
+
     /** Lines from before this session, oldest first, put before this one's. */
     fun restore(earlier: List<Msg>) {
         for (m in earlier.asReversed()) {

@@ -1,6 +1,7 @@
 package dev.psst.chat
 
 import dev.psst.Psst
+import dev.psst.ui.ChatApp
 import net.minecraft.client.Minecraft
 import java.util.concurrent.Executors
 
@@ -18,14 +19,34 @@ object History {
     /** The account whose file is open. */
     private var account: String? = null
 
+    /** The server what is read and written is of, see [DmTabs.scope]; "" for a world of one's own. */
+    var server = ""
+        private set
+
     const val FILE = "history.db"
 
-    /** Opens the account's file when it logs in, and brings back the chat and the tabs it had open. */
+    /**
+     * Opens the account's file when it logs in, and brings back the chat and the tabs it had open on the server it
+     * is on, again on another server. Left as it is while not connected.
+     */
     fun tick() {
         val uuid = Psst.account
-        if (uuid == null || uuid == account) return
+        if (uuid == null || Minecraft.getInstance().connection == null) return
+        val here = DmTabs.scope().removeSuffix(":25565")
+        val opened = uuid != account
+        if (!opened && here == server) return
+        // what waits to be written is the last server's
+        ChatHistory.save()
         account = uuid
+        server = here
         DmTabs.reset()
+        ChatApp.forget()
+        if (opened) open()
+        use({ it.openTabs(here) }, DmTabs::restore)
+        ChatHistory.restore()
+    }
+
+    private fun open() {
         val file = Psst.accountDir().resolve(FILE)
         val keepDays = Psst.config.chatKeepDays
         IO.execute {
@@ -39,8 +60,6 @@ object History {
                 Psst.LOG.error("History off: could not open {}", file, e)
             }
         }
-        use(HistoryStore::openTabs, DmTabs::restore)
-        ChatHistory.restore()
     }
 
     /** The game closing: what was asked written before it does. */
@@ -73,13 +92,18 @@ object History {
 
     internal fun save(partner: String, json: String) {
         val now = System.currentTimeMillis()
-        run { it.add(partner, now, json) }
+        val server = server
+        run { it.add(server, partner, now, json) }
     }
 
     internal fun setOpen(name: String, open: Boolean) {
         val now = System.currentTimeMillis()
-        run { it.setOpen(name, open, now) }
+        val server = server
+        run { it.setOpen(server, name, open, now) }
     }
 
-    internal fun history(name: String, limit: Int, then: (List<HistoryStore.Row>) -> Unit) = use({ it.last(name, limit) }, then)
+    internal fun history(name: String, limit: Int, then: (List<HistoryStore.Row>) -> Unit) {
+        val server = server
+        use({ it.last(server, name, limit) }, then)
+    }
 }

@@ -142,6 +142,9 @@ object Psst : ClientModInitializer {
         ClientPlayConnectionEvents.JOIN.register { _, _, _ ->
             ChatApp.session = System.currentTimeMillis()
             DmTabs.connected()
+            // before the server's first line, so it is kept as this server's
+            Minecraft.getInstance().player?.let { account = it.uuid.toString() }
+            History.tick()
         }
         Game.hud("dm_feed", DmFeed::render)
         Game.hud("compact_chat", ChatApp::renderHud)
