@@ -1,4 +1,4 @@
-"""Each game version's Parley jar as a version of the Modrinth project: modrinth.py <version> <notes.md> <jars dir>.
+"""Each game version's Psst jar as a version of the Modrinth project: modrinth.py <version> <notes.md> <jars dir>.
 
 A version already there is left alone, so a release that failed halfway can be run again.
 """
@@ -34,7 +34,7 @@ DEPENDENCIES = [
 def version_data(version, game, notes, project):
     return {
         "project_id": project,
-        "name": f"Parley {version} for {GAMES[game][-1]}",
+        "name": f"Psst {version} for {GAMES[game][-1]}",
         "version_number": f"{version}+{game}",
         "changelog": notes,
         "dependencies": DEPENDENCIES,
@@ -48,7 +48,7 @@ def version_data(version, game, notes, project):
 
 
 def call(path, token, body=None, content_type=None):
-    headers = {"Authorization": token, "User-Agent": "parley-release"}
+    headers = {"Authorization": token, "User-Agent": "psst-release"}
     if content_type:
         headers["Content-Type"] = content_type
     with urllib.request.urlopen(urllib.request.Request(API + path, body, headers), timeout=60) as response:
@@ -69,7 +69,7 @@ def main(version, notes, jars):
     token, project = os.environ["MODRINTH_TOKEN"], os.environ["MODRINTH_PROJECT"]
     notes = pathlib.Path(notes).read_text()
     # every jar found before any is sent
-    found = {game: next(pathlib.Path(jars).rglob(f"parley-{version}+{game}.jar")) for game in GAMES}
+    found = {game: next(pathlib.Path(jars).rglob(f"psst-{version}+{game}.jar")) for game in GAMES}
     there = {v["version_number"] for v in call(f"/project/{project}/version", token)}
     for game, jar in found.items():
         data = version_data(version, game, notes, project)

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "id": "parley",
+  "id": "psst",
   "version": "${version}",
-  "name": "Parley",
+  "name": "Psst",
   "description": "The chat as a chat app: tabs for DMs and channels, spam in its own channel, filters, history, alerts, nicknames and notes, and the players online as a members list.",
   "license": "MIT",
   "environment": "client",
@@ -10,11 +10,11 @@
     "client": [
       {
         "adapter": "kotlin",
-        "value": "dev.parley.Parley"
+        "value": "dev.psst.Psst"
       }
     ],
     "modmenu": [
-      "dev.parley.compat.ModMenu"
+      "dev.psst.compat.ModMenu"
     ]
   },
   "depends": {
@@ -29,6 +29,6 @@
     "modmenu": "*"
   },
   "mixins": [
-    "parley.mixins.json"
+    "psst.mixins.json"
   ]
 }

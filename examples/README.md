@@ -4,14 +4,14 @@
 
 [`servers/example.json`](servers/example.json) is a preset for a made-up server with chat lines like
 `[VIP] Bob: hi` and DMs like `[Bob -> me] hi` (EssentialsX's defaults). To use one, copy it to
-`config/parley/servers/<server>.json` and change it to your server's lines. Then use Settings › Servers ›
-Read them again, or `/parley reload`.
+`config/psst/servers/<server>.json` and change it to your server's lines. Then use Settings › Servers ›
+Read them again, or `/psst reload`.
 
 - `addresses`: the preset is used while the server's address contains any of these.
 - `chat`: regexes tried on each line, without its formatting. `sent` is a DM you sent, `dm` one you got,
   `line` a player's chat. Each one needs the named groups `name` and `message`, and `rank` if the line has one. A
   line that none of them finds is the server's own, and goes to # Server.
-- `commands`: what Parley sends for you. `{name}` is the player's name, and there is no `/` at the start. `reply` is
+- `commands`: what Psst sends for you. `{name}` is the player's name, and there is no `/` at the start. `reply` is
   the quick reply (`/r`), or `null` if the server has none.
 - `glossary`: the server's words, which translation keeps as they are.
 - `channels`: the server's chat channels. Each has a `name`, the `pattern` of its lines, and how you talk in it:
@@ -19,20 +19,20 @@ Read them again, or `/parley reload`.
   before each message (`/sc` for a command, `!` for characters); neither, and it only shows lines. `servers` limits
   it to some of a network's servers. One named `Global`, with no pattern, says what Global sends. Nothing is sent
   that isn't listed for where you are.
-- `defaults`: Parley's settings as this server wants them on a first start, and what Reset goes back to:
+- `defaults`: Psst's settings as this server wants them on a first start, and what Reset goes back to:
   - `chatFilters` hide lines;
   - `replacements` correct what you send.
 
 Every field, with what it is for, is in
-[`ServerPreset.kt`](../src/main/kotlin/dev/parley/server/ServerPreset.kt). A real preset, shipped as a mod of its
+[`ServerPreset.kt`](../src/main/kotlin/dev/psst/server/ServerPreset.kt). A real preset, shipped as a mod of its
 own with tests against real lines, is [`skyblock/`](../skyblock/).
 
 Rather than writing regexes by hand, you can right-click a player's line in the chat and choose Sort as › Teach
-Parley this chat…. It writes a preset from that line.
+Psst this chat…. It writes a preset from that line.
 
 ## `scripts/`: scripts
 
-Copy one to `config/parley/scripts/`, then run `/parley reload`.
+Copy one to `config/psst/scripts/`, then run `/psst reload`.
 
 - [`arena.js`](scripts/arena.js): a channel for a minigame's lines, a filter for its announcements, and listeners.
   It needs no permission.

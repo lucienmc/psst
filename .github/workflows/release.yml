@@ -35,7 +35,7 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          name: parley
+          name: psst
           path: jars
 
       - run: .github/release-notes.sh "$GITHUB_REF_NAME" > notes.md
@@ -46,7 +46,7 @@ jobs:
         # made once: a run again, after Modrinth failed, goes on to it
         run: |
           gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 ||
-            find jars -name '*.jar' -print0 | xargs -0 gh release create "$GITHUB_REF_NAME" --title "Parley ${GITHUB_REF_NAME#v}" --notes-file notes.md
+            find jars -name '*.jar' -print0 | xargs -0 gh release create "$GITHUB_REF_NAME" --title "Psst ${GITHUB_REF_NAME#v}" --notes-file notes.md
 
       - name: Modrinth
         if: env.MODRINTH_TOKEN != '' && env.MODRINTH_PROJECT != ''

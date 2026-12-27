@@ -1,13 +1,13 @@
-// Parley for one Minecraft version (versions/<version>/), from the shared src/, with Pane's build of the same
-// version. build.gradle is the same for the version checked in, as skyblocknet-economy takes Parley in.
+// Psst for one Minecraft version (versions/<version>/), from the shared src/, with Pane's build of the same
+// version. build.gradle is the same for the version checked in, as skyblocknet-economy takes Psst in.
 plugins {
     id("dev.kikugie.loom-back-compat")
     id("org.jetbrains.kotlin.jvm")
 }
 
 version = "${property("mod_version")}+${sc.current.version}"
-group = "dev.parley"
-base.archivesName = "parley"
+group = "dev.psst"
+base.archivesName = "psst"
 
 /** The Java the game version runs on, and so the bytecode its jar may have. */
 val java: Int = when {
@@ -39,7 +39,7 @@ dependencies {
     // DM history, per account
     include(implementation("org.xerial:sqlite-jdbc:3.46.1.3")!!)
 
-    // user scripts (the .js files of config/parley/scripts/), without Java access: see dev.parley.script
+    // user scripts (the .js files of config/psst/scripts/), without Java access: see dev.psst.script
     include(implementation("org.mozilla:rhino:1.7.15")!!)
 
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
@@ -54,7 +54,7 @@ tasks.processResources {
     val props = mapOf("version" to project.version.toString(), "minecraft" to sc.properties["mod.mc_compat"], "java" to ">=$java")
     inputs.properties(props)
     filesMatching("fabric.mod.json") { expand(props) }
-    filesMatching("parley.mixins.json") { expand("java" to "JAVA_$java") }
+    filesMatching("psst.mixins.json") { expand("java" to "JAVA_$java") }
 }
 
 java {

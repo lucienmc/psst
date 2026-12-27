@@ -4,12 +4,12 @@ plugins {
 }
 
 version = project.mod_version
-group = 'dev.parley'
-base { archivesName = 'parley-skyblock' }
+group = 'dev.psst'
+base { archivesName = 'psst-skyblock' }
 
-// Parley's 1.20.1 build: ':parley' in skyblocknet-economy, ':1.20.1' in Parley's own (Stonecutter's) build, where Pane
+// Psst's 1.20.1 build: ':psst' in skyblocknet-economy, ':1.20.1' in Psst's own (Stonecutter's) build, where Pane
 // comes from the local Maven repository
-def parley = findProject(':parley') ?: project(':1.20.1')
+def psst = findProject(':psst') ?: project(':1.20.1')
 def pane = findProject(':pane')
 
 repositories {
@@ -27,9 +27,9 @@ dependencies {
 
     if (pane != null) implementation project(path: ':pane', configuration: 'namedElements')
     else modImplementation "dev.pane:pane:${project.pane_version}+1.20.1"
-    // installing this installs Parley (and Pane) too
-    implementation project(path: parley.path, configuration: 'namedElements')
-    include parley
+    // installing this installs Psst (and Pane) too
+    implementation project(path: psst.path, configuration: 'namedElements')
+    include psst
 
     testImplementation platform('org.junit:junit-bom:6.1.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'

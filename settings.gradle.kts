@@ -1,7 +1,7 @@
-// Parley alone, built for every Minecraft version in stonecutter.properties.toml (Stonecutter: one source tree,
+// Psst alone, built for every Minecraft version in stonecutter.properties.toml (Stonecutter: one source tree,
 // version blocks in comments), against Pane's builds of each in the local Maven repository: first
-// cd ../pane && ./gradlew publishToMavenLocal. skyblocknet-economy takes Parley in as its ':parley' project from
-// ../parley with build.gradle, the version checked in (vcsVersion); it doesn't read this file.
+// cd ../pane && ./gradlew publishToMavenLocal. skyblocknet-economy takes Psst in as its ':psst' project from
+// ../psst with build.gradle, the version checked in (vcsVersion); it doesn't read this file.
 pluginManagement {
     repositories {
         maven("https://maven.fabricmc.net/")
@@ -23,14 +23,14 @@ plugins {
 stonecutter {
     create(rootProject) {
         for (v in listOf("1.19.2", "1.20.1", "1.21.1", "1.21.11", "26.4.1")) version(v).buildscript("build.mc.gradle.kts")
-        // the version in src/: what build.gradle builds when another build takes Parley in
+        // the version in src/: what build.gradle builds when another build takes Psst in
         vcsVersion = "1.20.1"
     }
 }
 
-rootProject.name = "parley"
+rootProject.name = "psst"
 
 // skyblock.net's chat, a mod of its own (the same project name in skyblocknet-economy): the preset and its tests,
-// built with the 1.20.1 Parley
-include("parley-skyblock")
-project(":parley-skyblock").projectDir = file("skyblock")
+// built with the 1.20.1 Psst
+include("psst-skyblock")
+project(":psst-skyblock").projectDir = file("skyblock")

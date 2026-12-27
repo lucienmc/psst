@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.psst.mixin",
+  "compatibilityLevel": "${java}",
+  "client": [
+    "ChatComponentMixin",
+    "ChatListenerMixin",
+    "ChatScreenMixin",
+    "ClientSuggestionProviderMixin",
+    "CommandSuggestionsMixin",
+    "CommandSuggestionsAccess",
+    "PlayerTabOverlayAccess",
+    "PlayerTabOverlayMixin",
+    "SuggestionsListMixin",
+    "SuggestionsListAccess",
+    "KeyboardHandlerMixin",
+    "MouseHandlerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

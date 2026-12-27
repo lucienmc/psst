@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "id": "parley-skyblock",
+  "id": "psst-skyblock",
   "version": "${version}",
-  "name": "Parley for skyblock.net",
-  "description": "skyblock.net's chat for Parley, as a preset: its lines and DMs read right, /r for replies, which of its servers you are on, Local chat, its spam (votes, raffles, arena news) filtered, its words kept by translations.",
+  "name": "Psst for skyblock.net",
+  "description": "skyblock.net's chat for Psst, as a preset: its lines and DMs read right, /r for replies, which of its servers you are on, Local chat, its spam (votes, raffles, arena news) filtered, its words kept by translations.",
   "license": "MIT",
   "environment": "client",
   "depends": {
@@ -11,7 +11,7 @@
     "minecraft": "~1.20.1",
     "fabric-api": "*",
     "fabric-language-kotlin": ">=1.14.2+kotlin.2.4.21",
-    "parley": "*",
+    "psst": "*",
     "java": ">=17"
   }
 }

@@ -1,6 +1,6 @@
-# Each Minecraft version Parley is built for: its Fabric API and Mod Menu, the range of game versions the jar says
+# Each Minecraft version Psst is built for: its Fabric API and Mod Menu, the range of game versions the jar says
 # it runs on. Pane's build of the same version comes from the local Maven repository (../pane, publishToMavenLocal);
-# Parley's version and Pane's are in gradle.properties.
+# Psst's version and Pane's are in gradle.properties.
 deps.fabric_loader = "0.16.14"
 deps.fabric_kotlin = "1.14.2+kotlin.2.4.21"
 loomx.loom_version = "1.19.7"

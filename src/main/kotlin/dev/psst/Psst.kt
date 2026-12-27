@@ -1,0 +1,177 @@
+package dev.psst
+
+import dev.pane.Input
+import dev.pane.Theme
+import dev.psst.api.Plugins
+import dev.psst.api.ServerProfile
+import dev.psst.chat.ActionBarLines
+import dev.psst.chat.ChatFilters
+import dev.psst.chat.ChatHistory
+import dev.psst.chat.ChatLine
+import dev.psst.chat.DmAlerts
+import dev.psst.chat.DmTabs
+import dev.psst.chat.History
+import dev.psst.chat.Players
+import dev.psst.chat.Replacements
+import dev.psst.chat.Speakers
+import dev.psst.compat.Game
+import dev.psst.compat.PsstSettings
+import dev.psst.script.Scripts
+import dev.psst.server.Presets
+import dev.psst.server.VanillaProfile
+import dev.psst.ui.ChatApp
+import dev.psst.ui.ChatFrame
+import dev.psst.ui.ChatTabBar
+import dev.psst.ui.DmFeed
+import net.fabricmc.api.ClientModInitializer
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
+import net.fabricmc.loader.api.FabricLoader
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.screens.Screen
+import net.minecraft.network.chat.Component
+import org.slf4j.Logger
+import org.slf4j.LoggerFactory
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Path
+
+/**
+ * Psst: the chat as a chat app. Tabs for DMs and channels, filters, spam, history, alerts, nicknames and notes,
+ * the members list. Works on any server with vanilla's chat; a server's own is a preset file ([Presets]), or a
+ * [ServerProfile] a plugin registers. Plugins add channels, menu items and listeners through [dev.psst.api.PsstApi].
+ */
+object Psst : ClientModInitializer {
+    @JvmField
+    val LOG: Logger = LoggerFactory.getLogger("psst")
+
+    private val loader get() = FabricLoader.getInstance()
+
+    val config: PsstConfig by lazy { PsstConfig.load(loader.configDir.resolve("psst.json")) }
+
+    /** The game folder's psst/: what is kept across accounts. Per account, see [accountDir]. */
+    val dataRoot: Path by lazy {
+        val root = loader.gameDir.resolve("psst")
+        Files.createDirectories(root)
+        root
+    }
+
+    // ---- the server and its chat
+
+    /** The chat of the server we are on: a preset's ([Presets]), a plugin's, else vanilla's. */
+    fun profile(): ServerProfile {
+        val address = Minecraft.getInstance().currentServer?.ip?.lowercase() ?: return VanillaProfile
+        return Presets.all.firstOrNull { it.matches(address) } ?: Plugins.profile(address) ?: VanillaProfile
+    }
+
+    /** The settings' defaults, which reset puts back: the server presets' channels and filters. */
+    fun defaults(): PsstConfig = Presets.defaults()
+
+    /** Psst's settings, a screen of its own whatever other mods are there: from the chat's gear, Mod Menu, /psst. */
+    fun settings(parent: Screen?): Screen = PsstSettings.create(parent)
+
+    /** /psst was typed: the settings open next tick, once the chat it was typed in has closed. */
+    private var openSettings = false
+
+    /** In a world, on a server or not: where the chat app, its tabs and DMs work. */
+    @JvmStatic
+    fun active(): Boolean = Minecraft.getInstance().connection != null
+
+    // ---- the account
+
+    /** UUID of the current (or last) account, null before the first login. */
+    var account: String? = null
+        private set
+
+    /** The account's own folder, psst/<uuid>/. */
+    fun accountDir(): Path {
+        val dir = dataRoot.resolve(account!!)
+        try {
+            Files.createDirectories(dir)
+        } catch (e: IOException) {
+            LOG.error("Could not create {}", dir, e)
+        }
+        return dir
+    }
+
+    /** What is made from the config (filters, action bar lines, replacements, tabs) made again: after changing it. */
+    fun reload() {
+        val c = config
+        ChatFilters.reload(c)
+        ActionBarLines.reload(c)
+        Replacements.reload(c)
+        DmTabs.reload()
+    }
+
+    override fun onInitializeClient() {
+        // the mods' presets are all there at this point: their jars are, whatever order mods start in
+        Presets.load()
+        reload()
+        // a first start, with nothing to take over: the presets' filters
+        if (config.created && Presets.hasDefaults()) {
+            val d = defaults()
+            config.chatFilters = d.chatFilters
+            config.save()
+            reload()
+        }
+        Theme.gameLook = ChatFrame::inGame
+        Plugins.start()
+        Scripts.reload()
+        ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
+            dispatcher.register(
+                ClientCommandManager.literal("psst").executes {
+                    openSettings = true
+                    1
+                }.then(
+                    ClientCommandManager.literal("reload").executes {
+                        Scripts.reload()
+                        it.source.sendFeedback(Component.literal(PREFIX + "Scripts read again: " + Scripts.errors.size + " failed"))
+                        1
+                    },
+                ),
+            )
+        }
+        ChatApp.register()
+        ChatHistory.register()
+        DmAlerts.register()
+        ClientPlayConnectionEvents.JOIN.register { _, _, _ ->
+            ChatApp.session = System.currentTimeMillis()
+            DmTabs.connected()
+        }
+        Game.hud("dm_feed", DmFeed::render)
+        Game.hud("compact_chat", ChatApp::renderHud)
+        Game.hud("dm_widget", ChatTabBar::renderHud)
+        ClientTickEvents.END_CLIENT_TICK.register { mc ->
+            mc.player?.let { account = it.uuid.toString() }
+            if (openSettings) {
+                openSettings = false
+                Input.open(settings(null))
+            }
+            History.tick()
+            DmAlerts.tick()
+            Players.tick(mc)
+            // the preset we are on finds which of its network's servers we are on
+            val here = profile()
+            for (p in Presets.all) p.lists?.tick(mc, p === here && mc.level != null)
+            ChatHistory.tick(System.currentTimeMillis())
+            Speakers.tick(System.currentTimeMillis())
+        }
+        ClientLifecycleEvents.CLIENT_STOPPING.register {
+            ChatHistory.saveNow()
+            Speakers.save()
+            Players.save()
+        }
+    }
+
+    /** Whether a line, formatting stripped, is one Psst must not take for a player's. */
+    internal fun isOwnLine(text: String): Boolean = text.startsWith(PREFIX) || Plugins.owns(text)
+
+    /** What Psst's own lines in the chat start with. */
+    const val PREFIX = "[Psst] "
+
+    /** Parses with the server's profile; another mod's own lines are no one's. */
+    fun parse(text: String): ChatLine? = if (isOwnLine(text)) null else profile().parse(text)
+}

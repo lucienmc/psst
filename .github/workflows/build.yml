@@ -1,6 +1,6 @@
 name: build
 
-# Parley for every game version and parley-skyblock, with tests, against the Pane that gradle.properties names (the
+# Psst for every game version and psst-skyblock, with tests, against the Pane that gradle.properties names (the
 # tag v<pane_version> of its repository), published to the runner's local Maven repository. Releases run this too.
 on:
   push:
@@ -23,10 +23,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          path: parley
+          path: psst
 
       - id: pane
-        run: echo "version=$(sed -n 's/^pane_version=//p' parley/gradle.properties)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(sed -n 's/^pane_version=//p' psst/gradle.properties)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v7
         with:
@@ -48,15 +48,15 @@ jobs:
         working-directory: pane
         run: ./gradlew publishToMavenLocal "$GRADLE_JDK"
 
-      - name: Build Parley
-        working-directory: parley
+      - name: Build Psst
+        working-directory: psst
         run: ./gradlew build --continue "$GRADLE_JDK"
 
       - uses: actions/upload-artifact@v7
         with:
-          name: parley
+          name: psst
           path: |
-            parley/versions/*/build/libs/parley-*.jar
-            parley/skyblock/build/libs/parley-skyblock-*.jar
+            psst/versions/*/build/libs/psst-*.jar
+            psst/skyblock/build/libs/psst-skyblock-*.jar
             !**/*-sources.jar
           if-no-files-found: error

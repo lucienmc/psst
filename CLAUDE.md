@@ -1,4 +1,4 @@
-# Parley
+# Psst
 
 The Minecraft chat as a chat app, Discord-like: a sidebar of channels and DM tabs, the open channel's messages
 grouped by sender with faces, a members list, player cards, filters, spam detection, history across sessions,
@@ -10,10 +10,10 @@ Brand, design system and conventions: https://claude.ai/artifact/6RqCf1CHdVzaHbA
 ## Build, test, run
 
 ```sh
-./gradlew build                                        # every game version, and parley-skyblock, with tests
+./gradlew build                                        # every game version, and psst-skyblock, with tests
 ./gradlew :1.21.11:build                               # one version: 1.19.2, 1.20.1, 1.21.1, 1.21.11, 26.4.1
-./gradlew :1.20.1:test --tests 'dev.parley.ui.ChannelPaletteTest'
-./gradlew :parley-skyblock:test                        # the skyblock.net preset against real lines
+./gradlew :1.20.1:test --tests 'dev.psst.ui.ChannelPaletteTest'
+./gradlew :psst-skyblock:test                        # the skyblock.net preset against real lines
 ```
 
 - Multi-version with Stonecutter (`settings.gradle.kts`, `stonecutter.gradle.kts`, per version
@@ -23,17 +23,17 @@ Brand, design system and conventions: https://claude.ai/artifact/6RqCf1CHdVzaHbA
   `gui.hud` in 26, a record's accessors), a helper in `compat/Game` (Kotlin) or Pane (`Input`, `PaneScreen`,
   `dev.pane.compat.GuiGraphics`, `Boxes`), or a `//? if` block. Mixins carry their blocks themselves: each handler a
   header per version, one body. Jars land in `versions/<v>/build/libs/`.
-- CI (`.github/workflows/build.yml`): every version and parley-skyblock, against Pane's tag `v<pane_version>`
-  (`gradle.properties`). A Parley change that needs a Pane change: bump Pane's version (its `gradle.properties` and
+- CI (`.github/workflows/build.yml`): every version and psst-skyblock, against Pane's tag `v<pane_version>`
+  (`gradle.properties`). A Psst change that needs a Pane change: bump Pane's version (its `gradle.properties` and
   `stonecutter.properties.toml`), tag it `v<version>`, push both, then set `pane_version` here. Never move a Pane tag.
 - Pane comes from `mavenLocal()` (`dev.pane:pane:0.1.0+<v>`): after changing Pane, `cd ../pane && ./gradlew
   publishToMavenLocal`, then delete `.gradle/loom-cache/remapped_mods/remapped/dev/pane` here, or Loom keeps its
   remapped copy of the old one. Pane is bundled jar-in-jar.
 - Not run in game yet on 1.19.2, 1.21.1, 1.21.11 or 26.4.1: they compile and pass the tests. Known gaps there:
-  middle-click on the game's own chat (app off) finds no line on 1.19.2 and from 1.21.9 (`parley$messageAt`).
-- `../skyblocknet-economy` takes this folder in as `:parley` and `skyblock/` as `:parley-skyblock`, on 1.20.1 only,
+  middle-click on the game's own chat (app off) finds no line on 1.19.2 and from 1.21.9 (`psst$messageAt`).
+- `../skyblocknet-economy` takes this folder in as `:psst` and `skyblock/` as `:psst-skyblock`, on 1.20.1 only,
   through the plain `build.gradle` (which builds `src/` as it is). It is what gets played: its `dev/reload.sh` builds
-  `skynet.jar` (which bundles Parley), installs it in the Modrinth profile
+  `skynet.jar` (which bundles Psst), installs it in the Modrinth profile
   `~/.local/share/ModrinthApp/profiles/Skyblock/mods` and hot-swaps it into a game started with JDWP on port 5005.
   Hot swap only changes method bodies: a new class, a new or changed mixin, a new field needs the game restarted.
 - Tests are plain JUnit with no game running: keep logic worth testing in functions that take plain values
@@ -49,63 +49,63 @@ Brand, design system and conventions: https://claude.ai/artifact/6RqCf1CHdVzaHbA
    middle number for features or changes to presets and settings, the last for fixes.
 3. Commit, `git tag v<version>`, `git push origin main v<version>`.
 
-`parley-skyblock` is only on the GitHub Release. Modrinth needs the repository's secret `MODRINTH_TOKEN` and variable
+`psst-skyblock` is only on the GitHub Release. Modrinth needs the repository's secret `MODRINTH_TOKEN` and variable
 `MODRINTH_PROJECT`; without them that step is skipped.
 
 ## Rules
 
-- **Parley knows no server.** A server is a preset file, never code: `parley/servers/<name>.json` in a mod's jar or
-  in `config/parley/servers/` (a player's own wins over a mod's of the same name). Something a server needs that a
+- **Psst knows no server.** A server is a preset file, never code: `psst/servers/<name>.json` in a mod's jar or
+  in `config/psst/servers/` (a player's own wins over a mod's of the same name). Something a server needs that a
   preset can't say yet becomes a generic preset option (an example: `commands.switchAnswer`, `switchRefused`), not an
   `if` for that server and not its text in a regex here. skyblock.net's preset is the module `skyblock/`
-  (mod `parley-skyblock`, the preset plus tests, no code); it bundles Parley, so installing it alone is enough.
+  (mod `psst-skyblock`, the preset plus tests, no code); it bundles Psst, so installing it alone is enough.
 - **Controls come from Pane** (`Hits`, `FlatField`, `FlatArea`, `PopupMenu`, `ScrollBar`, `Theme`...). A control two
   screens need goes into Pane first. Colors are `Theme` tokens, never raw hex.
 - **No migration code.** A renamed config key, file or field is moved by hand on the machines that have it.
 - **Mute never deletes**: muted players' messages are obscured or hidden from view (`muteMode`), still kept.
 - Menus stay short: what is about a player goes on their card (`ProfileView`), not in menus.
 - Settings: features that only add information start on; anything that sends a command, a sound or a
-  notification starts off, and carries its tag in `ParleySettings` (`sends()`: a command or chat; `alerts()`: a
+  notification starts off, and carries its tag in `PsstSettings` (`sends()`: a command or chat; `alerts()`: a
   sound, toast or notification; `online()`: text off this computer). Pages stay by topic. Labels say what you see. A row
   shows only its description's first sentence, the rest on hover: what matters most goes first. How something looks gets a
   preview, drawn by the code that draws the real thing (`ChatApp.preview`, `feedPreview`, `ChatFrame.preview`).
 - New code in Kotlin, ktlint_official style, `java`/`javax`/`kotlin` imports last. Nothing runs ktlint in the build
   yet, and the code is written to about 160 columns, so only follow its non-wrapping rules (import order, one
   KDoc per declaration, blank line before a commented declaration).
-- Mixins stay Java in `dev.parley.mixin`, listed in `parley.mixins.json`; their members are prefixed `parley$`.
+- Mixins stay Java in `dev.psst.mixin`, listed in `psst.mixins.json`; their members are prefixed `psst$`.
   Mixins call into Kotlin `object`s (`@JvmStatic` on what they call); keep logic out of them.
 - No em dash in UI text, comments or commit messages.
 - Comments and KDoc in the codebase's own voice: say what a thing is or holds, as a phrase ("The open channel's
   messages, oldest first."), not "This function returns...". Say why when it isn't obvious.
 
 - **Nothing is sent for a channel unless it is listed for where we are.** A preset's `channels` are read live, never
-  copied into `parley.json`; `chatTabs` there are the player's own and their changes, which take a preset's place by
+  copied into `psst.json`; `chatTabs` there are the player's own and their changes, which take a preset's place by
   name (`chat/ChannelScope`). Global is the channel named "Global". `switch` is sent once on opening, `prefix` before
   each message; a channel tied to some of a network's `servers` isn't there while the server is unknown.
 
 ## Layout
 
-`src/main/kotlin/dev/parley/`
+`src/main/kotlin/dev/psst/`
 
 | Where | What |
 |---|---|
-| `Parley.kt` | Entry point. `profile()` picks the server's profile by address: a preset's, a plugin's, else `VanillaProfile`. |
-| `ParleyConfig.kt` | `config/parley.json`. Data goes in `<game dir>/parley/`, per account in `parley/<uuid>/`. |
+| `Psst.kt` | Entry point. `profile()` picks the server's profile by address: a preset's, a plugin's, else `VanillaProfile`. |
+| `PsstConfig.kt` | `config/psst.json`. Data goes in `<game dir>/psst/`, per account in `psst/<uuid>/`. |
 | `server/` | Presets: `ServerPreset` (the JSON's shape, documented field by field), `PresetProfile` (a preset as a `ServerProfile`), `Presets` (loading, saving), `PlayerLists` (which of a network's servers we are on). Where no preset knows the server: `VanillaProfile`, `GenericChat` (shapes most servers share, for players we have seen), and `PresetMaker` (a preset from a real line, what `ui/PresetScreen` writes). |
-| `api/` | The plugin API: `ParleyApi`, `ParleyPlugin` (found by the `parley` entrypoint of a mod), `MenuItem`, `LineEvent`, and the two extension classes, `ServerProfile` (a server's chat) and `Channel` (a channel another mod adds). Public, no game or loader types; `Plugins` implements it and is the one place that asks the loader for entrypoints. |
-| `script/` | Scripts: the `.js` files of `config/parley/scripts/`, on Rhino with no Java visible and a time limit per call (`Sandbox`). `Scripts` gives them a `parley` object of the API; what sends or shows something is allowed per script in `config/parley/scripts.json`, off by default. `/parley reload` reads them again. Example: `examples/scripts/`. |
+| `api/` | The plugin API: `PsstApi`, `PsstPlugin` (found by the `psst` entrypoint of a mod), `MenuItem`, `LineEvent`, and the two extension classes, `ServerProfile` (a server's chat) and `Channel` (a channel another mod adds). Public, no game or loader types; `Plugins` implements it and is the one place that asks the loader for entrypoints. |
+| `script/` | Scripts: the `.js` files of `config/psst/scripts/`, on Rhino with no Java visible and a time limit per call (`Sandbox`). `Scripts` gives them a `psst` object of the API; what sends or shows something is allowed per script in `config/psst/scripts.json`, off by default. `/psst reload` reads them again. Example: `examples/scripts/`. |
 | `chat/` | Logic, little drawing. `DmTabs` (tabs, channels, unread, what typed text is sent as), `ChannelScope` (which channels there are here), `ChatLine` (a parsed line), filters (`ChatFilters`, `FilterSuggest`, `ActionBarLines`, `Ads`, `ServerSenders`), memory (`History`/`HistoryStore` SQLite, `ChatHistory`, `Players`, `Profiles`, `Speakers`, `PacketSenders`: who a chat packet says sent a line), `Translate` (Ollama or DeepL), `Links` (addresses found in messages, made to open), `LinkPreviews` (a page's title, off by default), `DmAlerts`, `Prompts`, `Replacements`, `ChatKeys`. |
 | `ui/` | Drawing. `ChatApp` (the open chat's message pane, and the compact feed while playing), `ChatTabBar` (sidebar), `MembersPanel`, `UserCards` (in `UserCard.kt`)/`ProfileView` (player cards), `ChannelPalette` (Ctrl+Space), `LinkCard` (where a hovered link goes), `TabList`/`TabListScreen` (player list), `ChatFrame` (where the app sits), dialogs (`FilterScreen`, `ChannelScreen`). |
-| `compat/` | Settings (`ParleySettings`, in Pane's settings kit; no Cloth Config; its Plugins page lists the mods' plugins and each script with its permissions, written to `scripts.json`), Mod Menu, and `Game`: the game's chat, players, text and HUD asked the same way on every version. |
-| `src/main/java/dev/parley/mixin/` | Hooks into `ChatScreen`, `ChatComponent`, `KeyboardHandler`, `MouseHandler`, the player list and command suggestions. |
+| `compat/` | Settings (`PsstSettings`, in Pane's settings kit; no Cloth Config; its Plugins page lists the mods' plugins and each script with its permissions, written to `scripts.json`), Mod Menu, and `Game`: the game's chat, players, text and HUD asked the same way on every version. |
+| `src/main/java/dev/psst/mixin/` | Hooks into `ChatScreen`, `ChatComponent`, `KeyboardHandler`, `MouseHandler`, the player list and command suggestions. |
 
 ## How the open chat fits together
 
-- **Who gets input, in order.** Keys (`ChatScreenMixin.parley$cycleTabs`): Ctrl+Space toggles the palette; the open
+- **Who gets input, in order.** Keys (`ChatScreenMixin.psst$cycleTabs`): Ctrl+Space toggles the palette; the open
   palette; a player card's text box; then, chat app on, Ctrl+F (search), the search or find box, Ctrl+C (selection),
   Page Up/Down; then Ctrl+Tab and Ctrl+1 to 9 for tabs. Typed characters go through `KeyboardHandlerMixin` before the
   screen (other mods, Chat Patches, replace `ChatScreen.charTyped`): a shortcut's own character is swallowed
-  (`ChatKeys`), then the palette, a search box or a card's box take it. Clicks (`parley$clickTab`): palette, popup
+  (`ChatKeys`), then the palette, a search box or a card's box take it. Clicks (`psst$clickTab`): palette, popup
   menu, cards, message pane, sidebar, members list. Sending: `Replacements`, then `DmTabs.outgoing` decides what the
   text is sent as (`/msg`, `/r`, a channel's prefix).
 - **The header.** The three columns share one header (`ChatFrame.HEADER`): the server's name and the gear, the
@@ -151,15 +151,15 @@ Brand, design system and conventions: https://claude.ai/artifact/6RqCf1CHdVzaHbA
 
 ## Used by other mods
 
-Other mods use the plugin API (`dev.parley.api`, see Layout): what they add (channels, menu items, listeners, a
+Other mods use the plugin API (`dev.psst.api`, see Layout): what they add (channels, menu items, listeners, a
 server's chat) is registered there, and its state is in `api.Plugins`.
 
-`../skyblocknet-economy` is a plugin (its glue, `SkyblockChat`, on the `parley` entrypoint) and also reaches past the
-API, it and its core: `Parley` (`profile`, `settings`), `ChatLine`, `chat.Chat`, `DmTabs`, `DmAlerts`, `Prompts`,
-`ParleySettings`, `PresetProfile`, `ServerPreset`, and from `ui`: `ChatApp`, `ChatTabBar` (`onlineDot`), `DmToast`,
+`../skyblocknet-economy` is a plugin (its glue, `SkyblockChat`, on the `psst` entrypoint) and also reaches past the
+API, it and its core: `Psst` (`profile`, `settings`), `ChatLine`, `chat.Chat`, `DmTabs`, `DmAlerts`, `Prompts`,
+`PsstSettings`, `PresetProfile`, `ServerPreset`, and from `ui`: `ChatApp`, `ChatTabBar` (`onlineDot`), `DmToast`,
 `NameColors`. Changing any of these, or the API, is a change there too: build it
 (`cd ../skyblocknet-economy && ./gradlew build`).
 
 - Text into UI: what a server asks in chat lines and waits on (a teleport request) is a `Prompts.Prompt` (a banner
   with buttons in the open chat, a line in the DM widget); the mod that knows the lines hides them and shows one.
-- Another mod's lines that look like chat but aren't a player's: `ParleyApi.ownLines`. Its own channel: a `Channel`.
+- Another mod's lines that look like chat but aren't a player's: `PsstApi.ownLines`. Its own channel: a `Channel`.
