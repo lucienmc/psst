@@ -33,5 +33,22 @@
       "enabled": true,
       "pattern": "^\\[Announcement\\] "
     }
+  ],
+  "actionBar": ["^Teleporting\\.\\.\\."],
+  "menus": {
+    "player": [{ "label": "Visit their home", "command": "home visit {name}", "icon": "~" }],
+    "server": [{ "label": "Spawn", "command": "spawn" }]
+  },
+  "prompts": [
+    {
+      "title": "Teleport request",
+      "asks": [{ "pattern": "^(?<name>\\w+) has requested to teleport to you\\.$", "text": "{name} wants to teleport to you" }],
+      "follow": ["^To accept, type /tpaccept\\.$"],
+      "done": ["^Teleport request (accepted|denied)\\.$"],
+      "buttons": [
+        { "label": "Deny", "command": "tpdeny" },
+        { "label": "Accept", "command": "tpaccept", "primary": true }
+      ]
+    }
   ]
 }

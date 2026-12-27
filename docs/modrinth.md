@@ -36,7 +36,8 @@ What to put on the project's Modrinth page. The description below is Markdown, r
 - Two looks: an app over the screen, or the game's own chat with tabs.
 
 It reads common chat formats. For a server it can't read, right-click a line, then Sort as › Teach Psst this chat.
-Sandboxed JavaScript scripts and a plugin API add the rest.
+A server pack, a folder or zip you drop in, adds a server's channels, filters, menus and requests, after showing you
+what it sends. Sandboxed JavaScript scripts and a plugin API add the rest.
 
 Anything that sends a command, plays a sound or notifies you is off until you turn it on.
 

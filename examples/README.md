@@ -1,34 +1,44 @@
 # Examples
 
-## `servers/`: a server preset
+## `packs/`: a server pack
 
-[`servers/example.json`](servers/example.json) is a preset for a made-up server with chat lines like
-`[VIP] Bob: hi` and DMs like `[Bob -> me] hi` (EssentialsX's defaults). To use one, copy it to
-`config/psst/servers/<server>.json` and change it to your server's lines. Then use Settings › Servers ›
-Read them again, or `/psst reload`.
+[`packs/example/`](packs/example/) is a pack for a made-up server with chat lines like `[VIP] Bob: hi` and DMs like
+`[Bob -> me] hi` (EssentialsX's defaults). To use one, copy its folder (or a zip of it) to `config/psst/packs/`, change
+it to your server's lines, run `/psst reload`, then accept it: `/psst packs`.
 
-- `addresses`: the preset is used while the server's address contains any of these.
+`pack.json`:
+
+- `id`: what tells it from others; yours takes the place of a mod's of the same id.
+- `name`, `version`, and `format`, which is 1.
+- `addresses`: the pack is used while the server's address contains any of these.
+- `permissions`: what its scripts may do, `send` and `notify`, granted when you accept the pack.
+
+`server.json`:
+
 - `chat`: regexes tried on each line, without its formatting. `sent` is a DM you sent, `dm` one you got,
   `line` a player's chat. Each one needs the named groups `name` and `message`, and `rank` if the line has one. A
   line that none of them finds is the server's own, and goes to # Server.
 - `commands`: what Psst sends for you. `{name}` is the player's name, and there is no `/` at the start. `reply` is
   the quick reply (`/r`), or `null` if the server has none.
-- `glossary`: the server's words, which translation keeps as they are.
 - `channels`: the server's chat channels. Each has a `name`, the `pattern` of its lines, and how you talk in it:
   `switch`, a command sent once on opening it, for a server that keeps which channel you are in, or `prefix`, put
-  before each message (`/sc` for a command, `!` for characters); neither, and it only shows lines. `servers` limits
-  it to some of a network's servers. One named `Global`, with no pattern, says what Global sends. Nothing is sent
-  that isn't listed for where you are.
-- `defaults`: Psst's settings as this server wants them on a first start, and what Reset goes back to:
-  - `chatFilters` hide lines;
-  - `replacements` correct what you send.
+  before each message (`/sc` for a command, `!` for characters); neither, and it only shows lines. `news` is those of
+  its lines that are in Global too, `apart` keeps the rest out of the compact and the game's chat, `whenSeen` hides it
+  until a line comes, `servers` limits it to some of a network's servers. One named `Global`, with no pattern, says
+  what Global sends. Nothing is sent that isn't listed for where you are.
+- `filters`: kinds of lines it offers to hide; `replacements`: corrections to what you send.
+- `actionBar`: server lines to show over the hotbar instead.
+- `menus`: items for a player's right-click menu (`player`, with `{name}`) and # Server's (`server`), each a `label`
+  and a `command`.
+- `prompts`: requests the server makes in chat, shown as a banner with buttons.
+- `glossary`: the server's words, which translation keeps as they are.
 
 Every field, with what it is for, is in
-[`ServerPreset.kt`](../src/main/kotlin/dev/psst/server/ServerPreset.kt). A real preset, shipped as a mod of its
-own with tests against real lines, is [`skyblock/`](../skyblock/).
+[`ServerPreset.kt`](../src/main/kotlin/dev/psst/server/ServerPreset.kt). A real pack, tested against real lines, is
+[`packs/skyblock.net/`](../packs/skyblock.net/).
 
 Rather than writing regexes by hand, you can right-click a player's line in the chat and choose Sort as › Teach
-Psst this chat…. It writes a preset from that line.
+Psst this chat…. It writes a pack from that line.
 
 ## `scripts/`: scripts
 
