@@ -46,12 +46,10 @@ object Presets {
         }
     }
 
-    /** Parley's settings as the presets want them: their channels, filters and replacements, one after another. */
+    /** Parley's settings as the presets want them: their filters and replacements, one after another. */
     fun defaults(presets: List<ServerPreset> = all.map { it.preset }): ParleyConfig = ParleyConfig().apply {
         for (p in presets) {
             val d = p.defaults ?: continue
-            if (globalSwitch.isBlank()) d.globalSwitch?.let { globalSwitch = it }
-            chatTabs.addAll(d.chatTabs.map { it.copy() })
             chatFilters.addAll(d.chatFilters.map { it.copy() })
             replacements.addAll(d.replacements)
         }

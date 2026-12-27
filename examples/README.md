@@ -14,10 +14,14 @@ Read them again, or `/parley reload`.
 - `commands`: what Parley sends for you. `{name}` is the player's name, and there is no `/` at the start. `reply` is
   the quick reply (`/r`), or `null` if the server has none.
 - `glossary`: the server's words, which translation keeps as they are.
+- `channels`: the server's chat channels. Each has a `name`, the `pattern` of its lines, and how you talk in it:
+  `switch`, a command sent once on opening it, for a server that keeps which channel you are in, or `prefix`, put
+  before each message (`/sc` for a command, `!` for characters); neither, and it only shows lines. `servers` limits
+  it to some of a network's servers. One named `Global`, with no pattern, says what Global sends. Nothing is sent
+  that isn't listed for where you are.
 - `defaults`: Parley's settings as this server wants them on a first start, and what Reset goes back to:
-  - `chatTabs` are channels;
   - `chatFilters` hide lines;
-  - `globalSwitch` is the command sent when you open Global, so that what you type goes to everyone.
+  - `replacements` correct what you send.
 
 Every field, with what it is for, is in
 [`ServerPreset.kt`](../src/main/kotlin/dev/parley/server/ServerPreset.kt). A real preset, shipped as a mod of its

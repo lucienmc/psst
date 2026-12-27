@@ -330,9 +330,9 @@ public abstract class ChatScreenMixin extends Screen {
         String text = typed.trim();
         // typed and sent by you: back from AFK
         if (!parley$corrected && !text.isEmpty()) Plugins.sent();
-        // the config's replacements first: what is sent from here on, in a tab or not, is the corrected text
+        // the config's replacements and the channel's characters first: what is sent from here on is the corrected text
         if (!parley$corrected && !text.isEmpty() && Parley.active()) {
-            String corrected = Replacements.outgoing(text);
+            String corrected = DmTabs.prefixed(Replacements.outgoing(text));
             if (!corrected.equals(text)) {
                 parley$corrected = true;
                 try {

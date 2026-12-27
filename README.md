@@ -9,7 +9,7 @@ Client-side, Fabric. Built for Minecraft 1.19.2, 1.20.1, 1.21.1, 1.21.11 and 26.
 
 ## What it does
 
-- **Channels and DMs.** Global, the server's own lines in # Server, spam in # Spam, channels you define by a regex
+- **Channels and DMs.** Global, the server's own lines in # Server, spam in # Spam, its chat channels, ones you define by a regex
   (a `[L]` prefix for local chat, a minigame's lines), and a tab per player you talk with. Unread counts, online
   dots, favorites. Ctrl+Space jumps anywhere by typing, Ctrl+Tab and Ctrl+1 to 9 switch tabs.
 - **Messages as a chat app shows them.** Faces, names in their rank's color, times, a divider between sessions.
@@ -50,6 +50,10 @@ A preset tells Parley how a server's chat looks: who sent a line, what is a DM, 
 the same name. A commented example: [`examples/servers/`](examples/servers/), and
 [`skyblock/`](skyblock/) is a whole one (skyblock.net) as a mod of its own, with tests against real lines.
 
+A preset also lists the server's channels, and what each one sends: a command on opening it, one before each
+message, or nothing, and on which of a network's servers. Parley sends no channel command that isn't listed for
+where you are.
+
 The fields are documented one by one in
 [`ServerPreset.kt`](src/main/kotlin/dev/parley/server/ServerPreset.kt). Settings › Servers lists the presets, opens
 yours and reads them again after an edit.
@@ -65,7 +69,7 @@ and a time limit per call. It gets a `parley` object:
 | `parley.hide(regex)` | Lines kept out of the chat |
 | `parley.onLine(fn)` | Each line: `text`, and for a player's `name`, `rank`, `message`, `dm`, `sent` |
 | `parley.onDm(fn)` | Each DM: who from, and what |
-| `parley.onSent(fn)` | Each chat message you send |
+| `parley.onSent(fn)` | Each chat message or command you send |
 | `parley.log(text)` | A line in the game's log |
 | `parley.notify(text)` | A grey line in the chat, only for you. Needs `notify` |
 | `parley.send(text)` | Sent as if you typed it, `/` for a command. Needs `send` |

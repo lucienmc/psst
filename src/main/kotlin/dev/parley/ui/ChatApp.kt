@@ -521,7 +521,7 @@ object ChatApp {
                     !direct -> feedLine(m)
                     grouped -> body(m)
                     else -> {
-                        val name = if (mine) Component.literal(YOU).withStyle(ChatFormatting.GRAY) else NameColors.text(sender!!, DmTabs.nick(sender) ?: sender, m.component)
+                        val name = if (mine) Component.literal(YOU).withStyle(ChatFormatting.GRAY) else NameColors.text(sender, DmTabs.nick(sender) ?: sender, m.component)
                         Component.empty().append(name).append(Component.literal(": ").withStyle(ChatFormatting.GRAY)).append(body(m))
                     }
                 }

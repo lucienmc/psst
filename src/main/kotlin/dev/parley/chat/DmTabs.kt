@@ -6,6 +6,7 @@ import dev.parley.ParleyConfig
 import dev.parley.api.Channel
 import dev.parley.api.Plugins
 import dev.parley.compat.Game
+import dev.parley.server.PresetProfile
 import dev.parley.ui.ChannelColors
 import dev.parley.ui.ChatTabBar
 import dev.parley.ui.ChatPeek
@@ -56,17 +57,56 @@ object DmTabs {
 
     private const val KEPT = 100
 
-    /** The config's own tabs, Local and the like. Global, everything but DMs, is no tab at all (null). */
-    var customs: List<Tab> = emptyList()
-        private set
+    private const val GLOBAL = "Global"
 
-    /** The config's tabs there on the server we are on: a tab set for some servers only waits until we're known to be on one. */
-    fun here(): List<Tab> {
-        val server = Parley.profile().subServer()
-        return customs.filter { tab ->
-            val servers = tab.custom!!.serverList()
-            servers.isEmpty() || server in servers
+    /** The channels' tabs made so far, each by its settings: the player's, or a preset's. */
+    private val made = HashMap<ParleyConfig.ChatTab, Tab>()
+
+    /** Unread counts by name, over a [reload]. */
+    private val carried = HashMap<String, Int>()
+
+    private fun presetChannels(): List<ParleyConfig.ChatTab> = (Parley.profile() as? PresetProfile)?.preset?.channels.orEmpty()
+
+    private fun address(): String? = Minecraft.getInstance().currentServer?.ip?.lowercase()
+
+    /** Global's and the channels' settings where we are, see [ChannelScope]. */
+    private fun specs(): List<ParleyConfig.ChatTab> =
+        ChannelScope.pick(Parley.config.chatTabs, presetChannels(), address(), Parley.profile().subServer())
+
+    private fun isGlobal(spec: ParleyConfig.ChatTab) = spec.name.equals(GLOBAL, ignoreCase = true)
+
+    /** What Global sends here; null for nothing. */
+    fun global(): ParleyConfig.ChatTab? = specs().firstOrNull(::isGlobal)
+
+    private fun tabOf(spec: ParleyConfig.ChatTab): Tab? = made[spec] ?: runCatching { Regex(spec.pattern) }.getOrNull()
+        ?.takeIf { spec.pattern.isNotBlank() }
+        ?.let { regex -> Tab(spec.name, spec, regex).also { it.unread = carried.remove(spec.name) ?: 0 } }
+        ?.also { made[spec] = it }
+
+    /** The channels of the player and the preset there on the server we are on. */
+    fun here(): List<Tab> = specs().filterNot(::isGlobal).mapNotNull(::tabOf)
+
+    /** Where a channel made or changed now is for: the preset's address for this server, else the server's own. */
+    fun scope(): String {
+        val address = address() ?: return ""
+        return (Parley.profile() as? PresetProfile)?.preset?.addresses?.firstOrNull { it.lowercase() in address } ?: address
+    }
+
+    /** Whether the preset has a channel by that name, which the player's takes the place of. */
+    fun fromPreset(name: String): Boolean = presetChannels().any { it.name.equals(name, ignoreCase = true) }
+
+    /** The config's entry for a channel, to change it: a preset's is copied there first, for this server. */
+    fun own(spec: ParleyConfig.ChatTab): ParleyConfig.ChatTab =
+        Parley.config.chatTabs.firstOrNull { it === spec } ?: spec.copy().also {
+            it.address = scope()
+            Parley.config.chatTabs += it
         }
+
+    /** The channel gone from here: the player's deleted, a preset's turned off. Saved in the config. */
+    fun remove(spec: ParleyConfig.ChatTab) {
+        if (fromPreset(spec.name)) own(spec).enabled = false else Parley.config.chatTabs.removeIf { it === spec }
+        Parley.config.save()
+        reload()
     }
 
     private fun isHere(tab: Tab): Boolean = when {
@@ -119,16 +159,34 @@ object DmTabs {
         Parley.config.save()
     }
 
-    /** The config's tabs, again after it changed: unread counts kept by name. */
-    fun reload(config: ParleyConfig) {
-        val before = customs.associateBy { it.name }
-        customs = config.chatTabs.filter { it.enabled && it.name.isNotBlank() }.mapNotNull { t ->
-            val regex = runCatching { Regex(t.pattern) }.getOrNull() ?: return@mapNotNull null
-            Tab(t.name, t.copy(), regex).also { it.unread = before[t.name]?.unread ?: 0 }
-        }
+    /** The channels, again after the config changed: unread counts kept by name. */
+    fun reload() {
+        made.values.forEach { carried[it.name] = it.unread }
+        made.clear()
         val open = selected
-        if (open != null && open.isCustom && open !== ads && open !== server && open.channel == null) selected = customs.firstOrNull { it.name == open.name }
+        if (open != null && open.isCustom && open !== ads && open !== server && open.channel == null) selected = here().firstOrNull { it.name == open.name }
         if (isChatOpen) refresh()
+    }
+
+    /** The command of a prefix that is one ("/pc"), without the "/"; null for none. */
+    private fun prefixCommand(spec: ParleyConfig.ChatTab?): String? =
+        spec?.prefix?.trim()?.takeIf { it.startsWith("/") && it.length > 1 }?.substring(1)
+
+    /** The characters a prefix puts before the text ("!"); null for none, or a command. */
+    private fun prefixText(spec: ParleyConfig.ChatTab?): String? = spec?.prefix?.takeIf { it.isNotBlank() && !it.trim().startsWith("/") }
+
+    /** The open channel's settings: Global's with none open; null in a DM or with nothing to say. */
+    private fun openSpec(): ParleyConfig.ChatTab? {
+        val tab = selected() ?: return global()
+        return tab.custom
+    }
+
+    /** [text] with the open channel's characters before it, for chat that has none yet; commands as they are. */
+    @JvmStatic
+    fun prefixed(text: String): String {
+        if (!Parley.active() || text.startsWith("/")) return text
+        val prefix = prefixText(openSpec()) ?: return text
+        return if (text.startsWith(prefix)) text else prefix + text
     }
 
     /**
@@ -140,12 +198,12 @@ object DmTabs {
     @JvmStatic
     fun outgoing(text: String): String? {
         if (!Parley.active()) return null
-        val tab = selected() ?: return null
+        val tab = selected() ?: return prefixCommand(global())?.let { ("$it " + text).take(MAX_COMMAND) }
         // a channel with its own command: what is typed goes behind it
         tab.channel?.prefix()?.let { return ("$it " + text).take(MAX_COMMAND) }
         if (tab.isCustom) {
-            ownSent = Sent(tab, text, System.currentTimeMillis())
-            return null
+            ownSent = Sent(tab, text.removePrefix(prefixText(tab.custom).orEmpty()), System.currentTimeMillis())
+            return prefixCommand(tab.custom)?.let { ("$it " + text).take(MAX_COMMAND) }
         }
         val command = (dmPrefix(tab) + Parley.profile().dmMessage(text)).take(MAX_COMMAND)
         // as typed, which is what the server's echo shows
@@ -163,6 +221,8 @@ object DmTabs {
     /** A new connection: the server knows no one to reply to yet. */
     fun connected() {
         partner = null
+        // nor which channel you switched to: back to Global rather than show one that what is typed no longer goes to
+        if (!selected?.custom?.switch.isNullOrBlank()) selected = null
         pending.clear()
         pendingVersion++
     }
@@ -193,9 +253,14 @@ object DmTabs {
     @JvmStatic
     fun room(typed: String): Int {
         val tab = selected()
-        if (typed.startsWith("/") || tab == null) return MAX_COMMAND
-        tab.channel?.prefix()?.let { return MAX_COMMAND - it.length - 1 }
-        if (tab.isCustom) return MAX_COMMAND
+        if (typed.startsWith("/")) return MAX_COMMAND
+        tab?.channel?.prefix()?.let { return MAX_COMMAND - it.length - 1 }
+        if (tab == null || tab.isCustom) {
+            val spec = openSpec()
+            prefixCommand(spec)?.let { return MAX_COMMAND - it.length - 1 }
+            val prefix = prefixText(spec) ?: return MAX_COMMAND
+            return MAX_COMMAND - if (typed.startsWith(prefix)) 0 else prefix.length
+        }
         // what the server needs added to the message (doubled quotes) counts too
         return MAX_COMMAND - dmPrefix(tab).length - (Parley.profile().dmMessage(typed).length - typed.length)
     }
@@ -254,7 +319,8 @@ object DmTabs {
     @JvmStatic
     fun record(message: Component, addedTime: Int, tag: GuiMessageTag?) {
         if (Parley.active() && !restored(tag)) {
-            ChatFormatting.stripFormatting(message.string)?.let { Plugins.line(it, ChatLine.parse(it)) }
+            // not Parley's own: a script writing one for each line it is told of would be told of it, without end
+            ChatFormatting.stripFormatting(message.string)?.takeUnless { it.startsWith(Parley.PREFIX) }?.let { Plugins.line(it, ChatLine.parse(it)) }
         }
         val line = dm(message)
         if (line == null) {
@@ -336,7 +402,8 @@ object DmTabs {
         tabs.clear()
         selected = null
         globalUnread = 0
-        customs.forEach { it.unread = 0 }
+        made.values.forEach { it.unread = 0 }
+        carried.clear()
         ads.unread = 0
         server.unread = 0
         channelTabs().forEach { it.unread = 0 }
@@ -391,14 +458,9 @@ object DmTabs {
         Parley.config.save()
     }
 
-    fun isFavorite(tab: Tab): Boolean = Parley.config.favorites.any { it.equals(tab.name, ignoreCase = true) }
+    fun isFavorite(tab: Tab): Boolean = isFavorite(tab.name)
 
-    /** Pins the tab's player, or unpins them; saved in the config. */
-    fun toggleFavorite(tab: Tab) {
-        val favorites = Parley.config.favorites
-        if (!favorites.removeIf { it.equals(tab.name, ignoreCase = true) }) favorites += tab.name
-        Parley.config.save()
-    }
+    fun toggleFavorite(tab: Tab) = toggleFavorite(tab.name)
 
     /** The tab open, null for all chat; always null while not connected. */
     @JvmStatic
@@ -426,7 +488,7 @@ object DmTabs {
 
     private fun switchChannel(tab: Tab?) {
         if (!Parley.active() || tab?.isCustom == false) return
-        val command = (if (tab == null) Parley.config.globalSwitch else tab.custom!!.switch).trim().removePrefix("/")
+        val command = (if (tab == null) global()?.switch else tab.custom!!.switch).orEmpty().trim().removePrefix("/")
         if (command.isEmpty()) return
         val mc = Minecraft.getInstance()
         val connection = mc.player?.connection ?: return
@@ -548,8 +610,7 @@ object DmTabs {
         tab === server -> ChannelColors.named(Parley.config.serverColor)
         tab === ads -> ChannelColors.named(Parley.config.spamColor)
         tab.channel != null -> tab.channel.color()
-        tab in customs -> ChannelColors.of(tab.custom!!.color, customs.indexOf(tab))
-        else -> null
+        else -> here().indexOf(tab).takeIf { it >= 0 }?.let { ChannelColors.of(tab.custom!!.color, it) }
     }
 
     /** How many characters of the line, formatting stripped, are the channel's tag at its start ("[L] "), to leave out. */

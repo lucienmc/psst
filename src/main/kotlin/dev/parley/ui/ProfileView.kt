@@ -208,7 +208,7 @@ class ProfileView(val name: String, private val mode: Mode) {
         val nameW = if (f.nick != null) w(name) + 4 else 0
         val rankW = f.rank?.let { w(it) + 6 + 4 } ?: 0
         val showMs = f.online && ms != null && nameW + rankW + end + w(ms) + 2 <= room
-        var left = room - end - (if (showMs) w(ms!!) + 2 else 0)
+        var left = room - end - (if (showMs) w(ms) + 2 else 0)
         var lx = x
         if (f.nick != null) {
             // the rank keeps at least a few letters' room
@@ -228,7 +228,7 @@ class ProfileView(val name: String, private val mode: Mode) {
         }
         if (f.online) {
             UserCards.bars(g, lx, y, f.ping)
-            if (showMs) Theme.big(g, font, ms!!, lx + BARS.toFloat(), y + 0.5f, Theme.FAINT, SMALL, false)
+            if (showMs) Theme.big(g, font, ms, lx + BARS.toFloat(), y + 0.5f, Theme.FAINT, SMALL, false)
         } else {
             Theme.big(g, font, "offline", lx.toFloat(), y + 0.5f, Theme.FAINT, SMALL, false)
         }

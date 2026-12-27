@@ -18,8 +18,8 @@ import net.minecraft.network.chat.Component
 
 /**
  * A channel's settings, from the chat's sidebar: a new one with its +, or one right-clicked. The same as the
- * config's "Custom tabs", which stay there too. [editing] null for a new channel; [global] for Global, whose
- * only setting is what it sends on opening it.
+ * settings' channels, which stay there too. [editing] null for a new channel; [global] for Global, whose only
+ * setting is what it sends. A preset's channel changed here is kept as the player's, for this server.
  */
 class ChannelScreen(
     private val parent: Screen,
@@ -31,7 +31,13 @@ class ChannelScreen(
     private val fields = ArrayList<Field>()
     private var name: EditBox? = null
     private var pattern: EditBox? = null
-    private var switch: EditBox? = null
+    private var command: EditBox? = null
+
+    /** What Global sends here now; null for nothing. */
+    private val current = if (global) DmTabs.global() else editing
+
+    /** The command is sent before each message ([ParleyConfig.ChatTab.prefix]), not once on opening the channel. */
+    private var each = current?.prefix?.isNotBlank() == true
     private var servers: EditBox? = null
     private var badge = editing?.badge ?: true
     private var color = editing?.color ?: ""
@@ -47,13 +53,17 @@ class ChannelScreen(
     /** The color's place and the icon's, side by side. */
     private val half get() = (w - 6) / 2
 
+    private companion object {
+        const val SENDS_W = 80
+    }
+
     override fun init() {
         // what was typed, back after picking an icon or a resize
         val typed = fields.associate { it.label to it.box.value }
         fields.clear()
         var y = 44
-        fun field(label: String, help: String, value: String, max: Int = 256): EditBox {
-            val box = FlatField(font, left, y + 10, w, 16, Component.literal(label))
+        fun field(label: String, help: String, value: String, max: Int = 256, wide: Int = w): EditBox {
+            val box = FlatField(font, left, y + 10, wide, 16, Component.literal(label))
             box.setMaxLength(max)
             box.value = typed[label] ?: value
             addRenderableWidget(box)
@@ -61,13 +71,24 @@ class ChannelScreen(
             y += 40
             return box
         }
-        val c = Parley.config
+        // the command, and beside it when it goes
+        fun sending() {
+            val at = y + 8
+            val value = current?.let { it.prefix.ifBlank { it.switch } } ?: ""
+            command = field("Sends", "A command (/local), or characters before the text (!); empty: nothing", value, wide = w - SENDS_W - 6)
+            addRenderableWidget(
+                FlatButton(left + w - SENDS_W, at, SENDS_W, 20, sendsLabel()) { b ->
+                    each = !each
+                    b.message = sendsLabel()
+                },
+            )
+        }
         if (global) {
-            switch = field("Sent on opening it", "Without the /. So that what is typed goes to everyone; empty: nothing", c.globalSwitch)
+            sending()
         } else {
             name = field("Name", "As the sidebar shows it", editing?.name ?: "", 32)
             pattern = field("Lines it shows", "A regex on the line, colors stripped, e.g. ^\\[L\\]", editing?.pattern ?: "")
-            switch = field("Sent on opening it", "A command without the /, e.g. local; empty: nothing", editing?.switch ?: "")
+            sending()
             servers = field("Servers", "Where it is there, comma-separated, as the server names them; empty: all", editing?.servers ?: "")
             colorY = y
             addRenderableWidget(
@@ -103,6 +124,8 @@ class ChannelScreen(
         setInitialFocus(fields.first().box)
     }
 
+    private fun sendsLabel() = Component.literal(if (each) "Each message" else "On opening")
+
     private fun colorLabel() = Component.literal((if (color.isEmpty()) "Color: " else "") + if (color.isEmpty()) "auto" else ChannelColors.label(color))
 
     /** The letter it has without an icon. */
@@ -110,8 +133,8 @@ class ChannelScreen(
 
     /** The color it has, automatic or not: by its place among the channels, a new one's after the last. */
     private fun shownColor(): Int {
-        val customs = DmTabs.customs
-        val at = customs.indexOfFirst { it.name == editing?.name }.takeIf { it >= 0 } ?: customs.size
+        val here = DmTabs.here()
+        val at = here.indexOfFirst { it.name == editing?.name }.takeIf { it >= 0 } ?: here.size
         return ChannelColors.of(color, at)
     }
 
@@ -119,26 +142,43 @@ class ChannelScreen(
 
     private fun save() {
         val c = Parley.config
+        val typed = command!!.value.trim()
+        val before = each && typed.isNotEmpty()
+        fun ParleyConfig.ChatTab.sends() {
+            switch = if (before) "" else typed.removePrefix("/")
+            prefix = if (before) typed else ""
+        }
         if (global) {
-            c.globalSwitch = switch!!.value.trim().removePrefix("/")
+            // nothing to say where nothing was said: no entry made
+            if (current != null || typed.isNotEmpty()) {
+                val tab = current?.let(DmTabs::own) ?: ParleyConfig.ChatTab("Global", address = DmTabs.scope()).also {
+                    it.servers = Parley.profile().subServer().orEmpty()
+                    c.chatTabs += it
+                }
+                tab.sends()
+            }
         } else {
             val newName = name!!.value.trim()
             val regex = pattern!!.value
             error = when {
                 newName.isEmpty() -> "A channel needs a name"
                 regex.isBlank() -> "Say which lines it shows"
-                c.chatTabs.any { it.name.equals(newName, ignoreCase = true) && it.name != editing?.name } -> "There is a channel by that name"
+                newName.equals("Global", ignoreCase = true) || DmTabs.here().any { it.name.equals(newName, ignoreCase = true) && it.name != editing?.name } ->
+                    "There is a channel by that name"
                 else -> ChatFilters.invalid(regex)?.let { "Not a valid regex: $it" }
             }
             if (error != null) return
             // its place among the channels goes with its name
             c.channelOrder.replaceAll { if (it == editing?.name) newName else it }
-            // the config's own, not the sidebar's copy
-            val tab = editing?.let { e -> c.chatTabs.firstOrNull { it.name == e.name } } ?: ParleyConfig.ChatTab().also { c.chatTabs += it }
+            val tab = editing?.let(DmTabs::own) ?: ParleyConfig.ChatTab(address = DmTabs.scope()).also { c.chatTabs += it }
+            // a preset's renamed: the preset's own stays hidden under its old name
+            if (editing != null && !tab.name.equals(newName, ignoreCase = true) && DmTabs.fromPreset(tab.name)) {
+                c.chatTabs += tab.copy().also { it.enabled = false }
+            }
             tab.name = newName
             if (tab.short.isBlank()) tab.short = newName.take(1)
             tab.pattern = regex
-            tab.switch = switch!!.value.trim().removePrefix("/")
+            tab.sends()
             tab.servers = servers!!.value.trim()
             tab.badge = badge
             tab.color = color
@@ -146,17 +186,14 @@ class ChannelScreen(
             tab.enabled = true
         }
         c.save()
-        DmTabs.reload(c)
+        DmTabs.reload()
         onClose()
     }
 
     private fun delete() {
-        val gone = editing!!.name
-        Ask.confirm("Delete #$gone?", "Its settings are gone; its lines stay in Global.", "Delete") {
-            val c = Parley.config
-            c.chatTabs.removeIf { it.name == gone }
-            c.save()
-            DmTabs.reload(c)
+        val gone = editing!!
+        Ask.confirm("Delete #${gone.name}?", "Its settings are gone; its lines stay in Global.", "Delete") {
+            DmTabs.remove(gone)
             onClose()
         }
     }

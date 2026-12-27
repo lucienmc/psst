@@ -290,11 +290,11 @@ object ChatTabBar {
         val count = DmTabs.unread(tab)
         val unread = count > 0
         val player = tab != null && !tab.isCustom
-        val online = player && DmTabs.isOnline(tab!!.name)
+        val online = player && DmTabs.isOnline(tab.name)
         val color = when {
             hovered -> Theme.TEXT
             // a player in the player list's color, open or not: the badge says what is unread
-            player -> NameColors.tab(tab!!.name) ?: Theme.MUTED
+            player -> NameColors.tab(tab.name) ?: Theme.MUTED
             open -> Theme.TEXT
             unread && tab != null && tab !== DmTabs.ads && !DmTabs.isChannel(tab) && (tab !== DmTabs.server || tab.urgent) -> Theme.TEXT
             else -> Theme.MUTED
@@ -308,7 +308,7 @@ object ChatTabBar {
         }
         val textX: Int
         if (player) {
-            PlayerRows.face(g, tab!!.name, 7, y + 2, FACE, online)
+            PlayerRows.face(g, tab.name, 7, y + 2, FACE, online)
             if (Parley.config.dmOnlineDots && online) onlineDot(g, 7 + FACE - 2, y + FACE, true)
             textX = 7 + FACE + 5
         } else {
@@ -316,14 +316,14 @@ object ChatTabBar {
             textX = 20
         }
         // a favorite: a small yellow star after the name
-        val star = player && DmTabs.isFavorite(tab!!)
+        val star = player && DmTabs.isFavorite(tab)
         val room = right - textX - if (star) font.width(STAR) + 3 else 0
         val label = Theme.fit(font, row.label, room)
         if (player && !online) {
             // offline: faded, as in the members list
             g.drawString(font, label, textX, y + 2, PlayerRows.offline(color), false)
         } else if (player) {
-            g.drawString(font, NameColors.text(tab!!.name, label, null, Theme.MUTED), textX, y + 2, Theme.TEXT, true)
+            g.drawString(font, NameColors.text(tab.name, label, null, Theme.MUTED), textX, y + 2, Theme.TEXT, true)
         } else {
             g.drawString(font, label, textX, y + 2, color, true)
         }
@@ -667,16 +667,12 @@ object ChatTabBar {
             return listOf(
                 PopupMenu.Item("Edit channel…", "⚙") { screen?.let { Input.open(ChannelScreen(it, own)) } },
                 PopupMenu.Item("Unread count in yellow", "●", checked = own.badge) {
-                    Parley.config.chatTabs.firstOrNull { it.name == own.name }?.let { it.badge = !it.badge }
+                    DmTabs.own(own).let { it.badge = !it.badge }
                     Parley.config.save()
-                    DmTabs.reload(Parley.config)
+                    DmTabs.reload()
                 },
                 PopupMenu.Item("Delete channel", "✖", danger = true) {
-                    Ask.confirm("Delete #${own.name}?", "Its settings are gone; its lines stay in Global.", "Delete") {
-                        Parley.config.chatTabs.removeIf { it.name == own.name }
-                        Parley.config.save()
-                        DmTabs.reload(Parley.config)
-                    }
+                    Ask.confirm("Delete #${own.name}?", "Its settings are gone; its lines stay in Global.", "Delete") { DmTabs.remove(own) }
                 },
             )
         }

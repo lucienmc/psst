@@ -1,5 +1,6 @@
 package dev.parley.skyblock
 
+import dev.parley.chat.ChannelScope
 import dev.parley.chat.ChatLine
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -89,5 +90,14 @@ class SkyblockProfileTest {
     @Test
     fun dmQuotesDoubled() {
         assertEquals("he said \"\"hi\"\"", Skyblock.profile.dmMessage("he said \"hi\""))
+    }
+
+    @Test
+    fun channelsOnlyWhereTheServerHasThem() {
+        fun sends(server: String?) = ChannelScope.pick(emptyList(), Skyblock.preset.channels, "skyblock.net", server).map { it.name to it.switch }
+        assertEquals(listOf("Global" to "global", "Local" to "local"), sends("economy"))
+        assertEquals(listOf("Global" to "global", "Local" to "local"), sends("skyblock"))
+        assertEquals(emptyList<Pair<String, String>>(), sends("mobarena"))
+        assertEquals(emptyList<Pair<String, String>>(), sends(null))
     }
 }

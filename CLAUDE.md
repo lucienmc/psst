@@ -23,6 +23,8 @@ Brand, design system and conventions: https://claude.ai/artifact/6RqCf1CHdVzaHbA
   `gui.hud` in 26, a record's accessors), a helper in `compat/Game` (Kotlin) or Pane (`Input`, `PaneScreen`,
   `dev.pane.compat.GuiGraphics`, `Boxes`), or a `//? if` block. Mixins carry their blocks themselves: each handler a
   header per version, one body. Jars land in `versions/<v>/build/libs/`.
+- CI (`.github/workflows/build.yml`): 1.19.2, 1.20.1, 26.x and parley-skyblock, against Pane's `main` on GitHub, so
+  push Pane before a Parley change that needs it. 1.21.1 and 1.21.11 aren't built there.
 - Pane comes from `mavenLocal()` (`dev.pane:pane:0.1.0+<v>`): after changing Pane, `cd ../pane && ./gradlew
   publishToMavenLocal`, then delete `.gradle/loom-cache/remapped_mods/remapped/dev/pane` here, or Loom keeps its
   remapped copy of the old one. Pane is bundled jar-in-jar.
@@ -62,6 +64,11 @@ Brand, design system and conventions: https://claude.ai/artifact/6RqCf1CHdVzaHbA
 - Comments and KDoc in the codebase's own voice: say what a thing is or holds, as a phrase ("The open channel's
   messages, oldest first."), not "This function returns...". Say why when it isn't obvious.
 
+- **Nothing is sent for a channel unless it is listed for where we are.** A preset's `channels` are read live, never
+  copied into `parley.json`; `chatTabs` there are the player's own and their changes, which take a preset's place by
+  name (`chat/ChannelScope`). Global is the channel named "Global". `switch` is sent once on opening, `prefix` before
+  each message; a channel tied to some of a network's `servers` isn't there while the server is unknown.
+
 ## Layout
 
 `src/main/kotlin/dev/parley/`
@@ -73,7 +80,7 @@ Brand, design system and conventions: https://claude.ai/artifact/6RqCf1CHdVzaHbA
 | `server/` | Presets: `ServerPreset` (the JSON's shape, documented field by field), `PresetProfile` (a preset as a `ServerProfile`), `Presets` (loading, saving), `PlayerLists` (which of a network's servers we are on). Where no preset knows the server: `VanillaProfile`, `GenericChat` (shapes most servers share, for players we have seen), and `PresetMaker` (a preset from a real line, what `ui/PresetScreen` writes). |
 | `api/` | The plugin API: `ParleyApi`, `ParleyPlugin` (found by the `parley` entrypoint of a mod), `MenuItem`, `LineEvent`, and the two extension classes, `ServerProfile` (a server's chat) and `Channel` (a channel another mod adds). Public, no game or loader types; `Plugins` implements it and is the one place that asks the loader for entrypoints. |
 | `script/` | Scripts: the `.js` files of `config/parley/scripts/`, on Rhino with no Java visible and a time limit per call (`Sandbox`). `Scripts` gives them a `parley` object of the API; what sends or shows something is allowed per script in `config/parley/scripts.json`, off by default. `/parley reload` reads them again. Example: `examples/scripts/`. |
-| `chat/` | Logic, little drawing. `DmTabs` (tabs, channels, unread, what typed text is sent as), `ChatLine` (a parsed line), filters (`ChatFilters`, `FilterSuggest`, `ActionBarLines`, `Ads`, `ServerSenders`), memory (`History`/`HistoryStore` SQLite, `ChatHistory`, `Players`, `Profiles`, `Speakers`, `PacketSenders`: who a chat packet says sent a line), `Translate` (Ollama or DeepL), `Links` (addresses found in messages, made to open), `LinkPreviews` (a page's title, off by default), `DmAlerts`, `Prompts`, `Replacements`, `ChatKeys`. |
+| `chat/` | Logic, little drawing. `DmTabs` (tabs, channels, unread, what typed text is sent as), `ChannelScope` (which channels there are here), `ChatLine` (a parsed line), filters (`ChatFilters`, `FilterSuggest`, `ActionBarLines`, `Ads`, `ServerSenders`), memory (`History`/`HistoryStore` SQLite, `ChatHistory`, `Players`, `Profiles`, `Speakers`, `PacketSenders`: who a chat packet says sent a line), `Translate` (Ollama or DeepL), `Links` (addresses found in messages, made to open), `LinkPreviews` (a page's title, off by default), `DmAlerts`, `Prompts`, `Replacements`, `ChatKeys`. |
 | `ui/` | Drawing. `ChatApp` (the open chat's message pane, and the compact feed while playing), `ChatTabBar` (sidebar), `MembersPanel`, `UserCards` (in `UserCard.kt`)/`ProfileView` (player cards), `ChannelPalette` (Ctrl+Space), `LinkCard` (where a hovered link goes), `TabList`/`TabListScreen` (player list), `ChatFrame` (where the app sits), dialogs (`FilterScreen`, `ChannelScreen`). |
 | `compat/` | Settings (`ParleySettings`, in Pane's settings kit; no Cloth Config; its Plugins page lists the mods' plugins and each script with its permissions, written to `scripts.json`), Mod Menu, and `Game`: the game's chat, players, text and HUD asked the same way on every version. |
 | `src/main/java/dev/parley/mixin/` | Hooks into `ChatScreen`, `ChatComponent`, `KeyboardHandler`, `MouseHandler`, the player list and command suggestions. |

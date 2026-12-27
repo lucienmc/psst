@@ -103,19 +103,17 @@ object Parley : ClientModInitializer {
         ChatFilters.reload(c)
         ActionBarLines.reload(c)
         Replacements.reload(c)
-        DmTabs.reload(c)
+        DmTabs.reload()
     }
 
     override fun onInitializeClient() {
         // the mods' presets are all there at this point: their jars are, whatever order mods start in
         Presets.load()
         reload()
-        // a first start, with nothing to take over: the presets' channels and filters
+        // a first start, with nothing to take over: the presets' filters
         if (config.created && Presets.hasDefaults()) {
             val d = defaults()
             config.chatFilters = d.chatFilters
-            config.chatTabs = d.chatTabs
-            config.globalSwitch = d.globalSwitch
             config.save()
             reload()
         }
@@ -164,6 +162,7 @@ object Parley : ClientModInitializer {
         ClientLifecycleEvents.CLIENT_STOPPING.register {
             ChatHistory.saveNow()
             Speakers.save()
+            Players.save()
         }
     }
 

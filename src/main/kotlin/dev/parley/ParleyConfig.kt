@@ -37,9 +37,6 @@ class ParleyConfig {
     /** Per player, by lowercased name: desktop notifications on or off whatever [dmDesktopFor] says for them. */
     var dmDesktopForPlayer: MutableMap<String, Boolean> = HashMap()
 
-    /** Sent as "/<this>" on opening the Global tab, so that plain chat goes to everyone; empty to send nothing. */
-    var globalSwitch = ""
-
     /** A DM tab sends with /r while its player is who the server replies to this connection, which it answers faster. */
     var dmReplyWithR = true
 
@@ -207,6 +204,7 @@ class ParleyConfig {
         var short: String = "",
         var enabled: Boolean = true,
         var pattern: String = "",
+        /** A command without the "/", sent on opening it, for a server that keeps which channel you are in; empty: none. */
         var switch: String = "",
         var badge: Boolean = true,
         /** The network's servers it is there on, comma-separated (economy, skyblock); empty for all. */
@@ -215,12 +213,20 @@ class ParleyConfig {
         var color: String = "",
         /** What stands for it, see [dev.parley.ui.ChannelIcon]: an icon of Pane's or an item of the game's; empty for [short]. */
         var icon: String = "",
+        /** Put before each message typed in it: a command ("/pc"), else characters ("!"); empty: none. */
+        var prefix: String = "",
+        /** Part of the address of the server it is for ("skyblock.net"), for the player's own; empty for every server. */
+        var address: String = "",
     ) {
-        fun copy() = ChatTab(name, short, enabled, pattern, switch, badge, servers, color, icon)
+        fun copy() = ChatTab(name, short, enabled, pattern, switch, badge, servers, color, icon, prefix, address)
 
         fun serverList(): List<String> = servers.split(',').map { it.trim().lowercase() }.filter { it.isNotEmpty() }
     }
 
+    /**
+     * The player's own channels, and what they changed of a preset's (see [dev.parley.chat.ChannelScope]). One named
+     * "Global" is Global's: what is sent there.
+     */
     var chatTabs: MutableList<ChatTab> = ArrayList()
 
     /** The channels' names as dragged in the sidebar, Global aside, which is first; see [dev.parley.chat.ChannelOrder]. */

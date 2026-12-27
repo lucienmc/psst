@@ -40,20 +40,21 @@
     "cata, cataclysm = a mob arena difficulty",
     "gg, ty, np, ngl, idk, lmao, lol = chat slang, unchanged"
   ],
+  "channels": [
+    {
+      "name": "Global",
+      "switch": "global",
+      "servers": "skyblock, economy"
+    },
+    {
+      "name": "Local",
+      "short": "L",
+      "pattern": "^\\[L\\] ",
+      "switch": "local",
+      "servers": "skyblock, economy"
+    }
+  ],
   "defaults": {
-    "globalSwitch": "global",
-    "chatTabs": [
-      {
-        "name": "Local",
-        "short": "L",
-        "enabled": true,
-        "pattern": "^\\[L\\] ",
-        "switch": "local",
-        "badge": true,
-        "servers": "skyblock, economy",
-        "color": ""
-      }
-    ],
     "chatFilters": [
       {
         "name": "Votes",

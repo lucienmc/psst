@@ -23,7 +23,7 @@ class TabListScreen : PaneScreen(Component.literal("Players")) {
     private var tabReleased = !Minecraft.getInstance().options.keyPlayerList.isDown
 
     override fun keyReleased(key: Int, scan: Int, mods: Int): Boolean {
-        if (Input.matches(minecraft!!.options.keyPlayerList, key, scan)) tabReleased = true
+        if (Input.matches(Minecraft.getInstance().options.keyPlayerList, key, scan)) tabReleased = true
         return super.keyReleased(key, scan, mods)
     }
 
@@ -44,20 +44,20 @@ class TabListScreen : PaneScreen(Component.literal("Players")) {
         PopupMenu.render(g, font, mx, my)
     }
 
-    override fun mouseClicked(mx: Double, my: Double, button: Int): Boolean {
-        if (PopupMenu.click(mx, my)) return true
-        if (button == InputConstants.MOUSE_BUTTON_LEFT && TabList.pressBar(mx, my)) return true
-        val name = TabList.playerAt(mx, my)
+    override fun mouseClicked(x: Double, y: Double, button: Int): Boolean {
+        if (PopupMenu.click(x, y)) return true
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && TabList.pressBar(x, y)) return true
+        val name = TabList.playerAt(x, y)
         val (x0, y0, x1, y1) = TabList.panel
         when {
             name != null && button == InputConstants.MOUSE_BUTTON_LEFT -> UserCards.open(name)
-            name != null && button == InputConstants.MOUSE_BUTTON_RIGHT -> PopupMenu.open(DmTabs.nick(name) ?: name, PlayerMenu.menu(name), mx.toInt(), my.toInt())
-            mx < x0 || mx >= x1 || my < y0 || my >= y1 -> onClose()
+            name != null && button == InputConstants.MOUSE_BUTTON_RIGHT -> PopupMenu.open(DmTabs.nick(name) ?: name, PlayerMenu.menu(name), x.toInt(), y.toInt())
+            x < x0 || x >= x1 || y < y0 || y >= y1 -> onClose()
         }
         return true
     }
 
-    override fun mouseScrolled(mx: Double, my: Double, delta: Double): Boolean {
+    override fun mouseScrolled(x: Double, y: Double, delta: Double): Boolean {
         if (!PopupMenu.isOpen()) TabList.scrollBy(-delta)
         return true
     }
@@ -68,7 +68,7 @@ class TabListScreen : PaneScreen(Component.literal("Players")) {
             return true
         }
         when {
-            Input.matches(minecraft!!.options.keyPlayerList, key, scan) -> if (tabReleased) onClose()
+            Input.matches(Minecraft.getInstance().options.keyPlayerList, key, scan) -> if (tabReleased) onClose()
             key == InputConstants.KEY_DOWN -> TabList.scrollBy(1.0 / 3)
             key == InputConstants.KEY_UP -> TabList.scrollBy(-1.0 / 3)
             key == InputConstants.KEY_PAGEDOWN -> TabList.scrollBy(3.0)

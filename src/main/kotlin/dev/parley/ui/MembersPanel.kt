@@ -279,7 +279,7 @@ object MembersPanel {
             hoverName = name
             hoverSince = System.currentTimeMillis()
         }
-        if (name != null && hovered != null && System.currentTimeMillis() - hoverSince >= CARD_MS) {
+        if (name != null && System.currentTimeMillis() - hoverSince >= CARD_MS) {
             UserCards.hovering(name, ChatFrame.x + x, ChatFrame.y + hovered.y, ChatFrame.x + width, ChatFrame.y + hovered.y + hovered.h, UserCards.Side.LEFT)
         }
     }
@@ -321,7 +321,6 @@ object MembersPanel {
         if (w < WIDE) return
         val tab = DmTabs.playerTab(m.name)
         val unread = tab != null && tab.unread > 0
-        // as the player list colors them, or did last
         // as the player list colors them, or did last: a gradient letter by letter; dimmed while offline
         val colors = m.info?.let { NameColors.listColors(shown(it), m.name) } ?: Players.colors(m.name)
         val ping = if (m.online) m.info!!.latency else null

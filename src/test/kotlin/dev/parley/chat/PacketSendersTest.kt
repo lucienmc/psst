@@ -22,7 +22,15 @@ class PacketSendersTest {
     fun oneLinePerMessage() {
         PacketSenders.note("Bob", "hi", 0)
         assertEquals("Bob", PacketSenders.read("Bob: hi", 10)!!.username)
-        assertNull(PacketSenders.read("Bob: hi", 20))
+        assertNull(PacketSenders.read("[Shop] Bob says hi", 20))
+    }
+
+    @Test
+    fun aLineReadAgainKeepsItsSender() {
+        PacketSenders.note("Bob", "hi", 0)
+        val first = PacketSenders.read("Bob ➜ hi", 10)
+        assertEquals(first, PacketSenders.read("Bob ➜ hi", 20))
+        assertEquals(first, PacketSenders.read("Bob ➜ hi", 60_000))
     }
 
     @Test

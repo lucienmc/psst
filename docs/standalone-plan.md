@@ -160,5 +160,10 @@ Phase 6, redesign and release (asked first: the open chat's layout stays; the re
   (`Online`); a Plugins page (the mods' plugins, each script's permissions).
 - Release: `README.md`, `docs/modrinth.md`, `examples/servers/` (a preset, explained) and `examples/scripts/away.js`.
 
-Left: play the new look in game (none of it was yet), the other versions in game, CI,
+CI builds 1.19.2, 1.20.1 and 26.x (`.github/workflows/build.yml`). Every mixin target was checked against each
+version's game jar: none missing.
+
+Channels belong to the server's preset and are scoped to where they are (see CLAUDE.md's Rules).
+
+Left: play the new look and the channels in game (none of it was yet), the other versions in game,
 screenshots for Modrinth.

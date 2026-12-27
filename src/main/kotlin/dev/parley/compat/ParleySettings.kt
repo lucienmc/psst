@@ -377,14 +377,6 @@ object ParleySettings {
         }
 
         page("Channels", PixelIcon.CHANNELS) {
-            section {
-                text("Command on opening Global", ParleyConfig::globalSwitch) {
-                    sends()
-                    description = "Sent as /<this> on opening Global, so what is typed in it goes to everyone; empty: nothing"
-                    hint = "global"
-                    cleaner = { it.trim().removePrefix("/") }
-                }
-            }
             section("Built-in channels") {
                 swatches("Global", ParleyConfig::globalColor, ChannelColors.all) {
                     description = "Its icon in the sidebar, the open chat's tint, and everyone's lines' stripe while playing"
@@ -415,11 +407,12 @@ object ParleySettings {
             }
             section("Your channels") {
                 entries("Channels", ParleyConfig::chatTabs, { ChatTab("New channel", "", true, "", "", true, "") }, {
-                    description = "Between Global and the players' tabs: the lines they show, and the channel they switch to"
+                    description = "Yours, between Global and the players' tabs. A server preset brings its own, which one of these by the same name " +
+                        "replaces; one named Global says what Global sends"
                     title = { it.name }
                     enabled = ChatTab::enabled
                     noun = "channel"
-                    key = { listOf(it.name, it.short, it.enabled, it.pattern, it.switch, it.badge, it.servers, it.color, it.icon) }
+                    key = { listOf(it.name, it.short, it.enabled, it.pattern, it.switch, it.badge, it.servers, it.color, it.icon, it.prefix, it.address) }
                     copy = { it.copy() }
                 }) {
                     text("Name", ChatTab::name) { cleaner = { it.trim() } }
@@ -442,6 +435,15 @@ object ParleySettings {
                         sends()
                         description = "Sent as /<this> on opening it; empty: nothing"
                         cleaner = { it.trim().removePrefix("/") }
+                    }
+                    text("Before each message", ChatTab::prefix) {
+                        sends()
+                        description = "A command, as /pc, or characters, as !, put before what you type in it; empty: nothing"
+                        cleaner = { it.trim() }
+                    }
+                    text("Server address", ChatTab::address) {
+                        description = "Only on servers whose address has this in it, as skyblock.net; empty: every server"
+                        cleaner = { it.trim().lowercase() }
                     }
                     text("Servers", ChatTab::servers) {
                         description = "Where it is there, comma-separated, as the server names them; empty: everywhere"

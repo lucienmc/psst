@@ -32,7 +32,7 @@ interface ParleyApi {
     /** Called with who sent a DM and what, as it comes (not your own). */
     fun onDm(listener: (from: String, message: String) -> Unit)
 
-    /** Called when you send a chat message (not a command) from the chat. */
+    /** Called when you send a chat message or a command from the chat. */
     fun onSent(listener: () -> Unit)
 
     /** While [hides] is true, the player list (Tab) is not drawn: the plugin shows something else on its key. */

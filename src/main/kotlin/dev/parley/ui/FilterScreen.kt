@@ -130,7 +130,7 @@ class FilterScreen @JvmOverloads constructor(private val parent: Screen, message
         if (actionBar) {
             ActionBarLines.addRegex(source)
             onClose()
-            minecraft!!.gui.setOverlayMessage(line, false)
+            Minecraft.getInstance().gui.setOverlayMessage(line, false)
             return
         }
         val typed = name!!.value

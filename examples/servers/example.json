@@ -18,20 +18,21 @@
   "glossary": [
     "gg, ty, np = chat slang, unchanged"
   ],
+  "channels": [
+    {
+      "name": "Local",
+      "short": "L",
+      "pattern": "^\\[L\\] ",
+      "switch": "local"
+    },
+    {
+      "name": "Staff",
+      "short": "S",
+      "pattern": "^\\[Staff\\] ",
+      "prefix": "/sc"
+    }
+  ],
   "defaults": {
-    "globalSwitch": "",
-    "chatTabs": [
-      {
-        "name": "Staff",
-        "short": "S",
-        "enabled": true,
-        "pattern": "^\\[Staff\\] ",
-        "switch": "",
-        "badge": true,
-        "servers": "",
-        "color": ""
-      }
-    ],
     "chatFilters": [
       {
         "name": "Auto announcements",
