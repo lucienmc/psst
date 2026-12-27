@@ -89,7 +89,7 @@ object Packs {
         val to = userDir.resolve(safe(p.id))
         if (!Files.exists(to)) {
             Files.createDirectories(to.resolve(Pack.SCRIPTS))
-            Files.writeString(to.resolve(Pack.MANIFEST), Pack.write(p.manifest))
+            Files.writeString(to.resolve(Pack.MANIFEST), Pack.write(withoutPermissions(p.manifest)))
             // from the files themselves, so what the preset's class doesn't know of is kept
             val server = p.path.resolve(Pack.SERVER)
             if (Files.exists(server)) Files.copy(server, to.resolve(Pack.SERVER))
@@ -99,6 +99,12 @@ object Packs {
         }
         to
     }.onFailure { Psst.LOG.warn("Could not copy the pack {}: {}", p.id, it.toString()) }.getOrNull()
+
+    /**
+     * A mod's manifest for its copy. A mod's scripts are allowed to send and notify by hand, while accepting a pack
+     * of yours grants what it asks: a copy asks nothing, so it keeps only what you had allowed.
+     */
+    fun withoutPermissions(m: Pack.Manifest): Pack.Manifest = Pack.Manifest(m.id, m.name, m.format, m.version, m.addresses, emptyList())
 
     /**
      * A preset made in game, saved as a pack of the player's own under [name] (made safe as a folder's; a taken one

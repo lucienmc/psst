@@ -216,7 +216,7 @@ object Scripts {
             null
         }
         define("notify") { a ->
-            if (need("notify")) {
+            if (l.where.covers(Packs.address()) && need("notify")) {
                 Game.show(
                     Component.literal(Psst.PREFIX + a.firstOrNull()?.let(Context::toString)).withStyle(ChatFormatting.GRAY),
                 )
@@ -256,6 +256,8 @@ object Scripts {
         }
         define("prompt") { a ->
             val spec = a.firstOrNull() as? Scriptable ?: return@define null
+            // a pack's script shows nothing on other servers, its top-level code included
+            if (!l.where.covers(Packs.address())) return@define function { null }
             val buttons = (prop(spec, "buttons") as? Scriptable)?.let { list ->
                 list.ids.filterIsInstance<Int>().mapNotNull { i ->
                     val b = ScriptableObject.getProperty(list, i) as? Scriptable ?: return@mapNotNull null
@@ -311,7 +313,7 @@ object Scripts {
         define("send") { a ->
             val mc = Minecraft.getInstance()
             val text = a.firstOrNull()?.let(Context::toString)
-            if (need("send") && text != null && mc.player != null) {
+            if (l.where.covers(Packs.address()) && need("send") && text != null && mc.player != null) {
                 if (text.startsWith("/")) Game.sendCommand(text.substring(1)) else Game.sendChat(text)
             }
             null

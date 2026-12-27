@@ -86,4 +86,11 @@ class PackTest {
         assertEquals("is visit Bob", PackRules.command("/is visit {name}", "Bob"))
         assertEquals("spawn", PackRules.command("spawn", null))
     }
+
+    @Test
+    fun aCopyOfAModsPackAsksNoPermissions() {
+        val copy = Packs.withoutPermissions(Pack.Manifest(id = "a", addresses = listOf("a.net"), permissions = listOf("send", "notify")))
+        assertEquals(emptyList<String>(), copy.permissions)
+        assertEquals(listOf("a.net"), copy.addresses)
+    }
 }
