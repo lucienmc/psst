@@ -529,7 +529,7 @@ object PsstSettings {
             }
             section("Packs") {
                 for (p in Packs.pending) {
-                    action("${p.name} (waiting)", "Review", { Input.open(PackScreen(Minecraft.getInstance().screen, p)) }) {
+                    action("${p.name} (waiting)", "Review", { Input.open(PackScreen(Input.screen(), p)) }) {
                         description = "New or changed: off until you have read what it does and accepted it"
                     }
                 }
@@ -537,7 +537,7 @@ object PsstSettings {
                     val where = p.manifest.addresses.joinToString().ifBlank { "no address" }
                     val from = p.from
                     if (from == null) {
-                        action(p.name, "Review", { Input.open(PackScreen(Minecraft.getInstance().screen, p)) }) {
+                        action(p.name, "Review", { Input.open(PackScreen(Input.screen(), p)) }) {
                             description = "Yours · $where. What it does, and turning it off"
                         }
                     } else {
