@@ -63,4 +63,21 @@ class PackTest {
         folder(dir, mapOf("pack.json" to """{"id":"ex","format":2}"""))
         assertThrows(IllegalArgumentException::class.java) { Pack.read(dir) }
     }
+
+    @Test
+    fun oneOfYoursWaitsUntilAcceptedAsItIs(@TempDir dir: Path) {
+        val yours = Pack.read(folder(dir.resolve("yours")))
+        val mods = Pack.read(folder(dir.resolve("mods")), "Some mod")
+        assertEquals(listOf(mods) to listOf(yours), Packs.choose(listOf(yours, mods), emptyMap()))
+        assertEquals(listOf(yours) to emptyList<Pack>(), Packs.choose(listOf(yours, mods), mapOf("ex" to yours.digest)))
+        assertEquals(listOf(mods) to listOf(yours), Packs.choose(listOf(yours, mods), mapOf("ex" to "as it was")))
+    }
+
+    @Test
+    fun saysWhatItSends(@TempDir dir: Path) {
+        folder(dir, files + ("server.json" to """{"channels":[{"name":"Local","switch":"local"}]}"""))
+        val summary = Consent.summary(Pack.read(dir))
+        assertTrue("Sends /local when you open #Local" in summary, summary.toString())
+        assertTrue("Runs the script a.js" in summary)
+    }
 }

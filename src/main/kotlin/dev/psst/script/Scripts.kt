@@ -69,7 +69,9 @@ object Scripts {
             for ((script, source) in pack.scripts) {
                 // "<pack>/<file>", apart from the player's own of the same name
                 val name = "${pack.id}/$script"
-                load(name, { source }, Scope(pack.manifest.addresses), allowed[name].orEmpty().toSet())
+                // accepting a pack of your own grants what it asks; a mod's is allowed by hand, as your scripts are
+                val asked = if (pack.from == null) pack.manifest.permissions.toSet() else emptySet()
+                load(name, { source }, Scope(pack.manifest.addresses), allowed[name].orEmpty().toSet() + asked)
             }
         }
         if (!hooked) {
@@ -88,6 +90,9 @@ object Scripts {
         }
         loaded.clear()
     }
+
+    /** The scripts allowed by hand: yours, and the mods' packs'. */
+    fun allowable(): List<String> = files() + Packs.all.filter { it.from != null }.flatMap { p -> p.scripts.keys.map { "${p.id}/$it" } }
 
     private fun allowed(): Map<String, List<String>> = runCatching {
         if (!Files.exists(permissions)) return emptyMap()

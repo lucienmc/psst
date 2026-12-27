@@ -8,13 +8,18 @@ import java.nio.file.Path
 
 /**
  * The server packs there are: the player's (`config/psst/packs/`), which come first and take a mod's place by id,
- * then the mods' own (`psst/packs/<id>/` in their jars).
+ * then the mods' own (`psst/packs/<id>/` in their jars). A mod's is on as it is, as its code would be; one of the
+ * player's only once accepted as it is now ([accept]), and meanwhile a mod's of the same id stays.
  */
 object Packs {
     const val FOLDER = "psst/packs"
 
-    /** The player's own, then the mods'. */
+    /** Those that are on: the player's own, then the mods'. */
     var all: List<Pack> = emptyList()
+        private set
+
+    /** The player's that wait to be accepted, new or changed. */
+    var pending: List<Pack> = emptyList()
         private set
 
     /** The server chats of those with a server.json, in the same order. */
@@ -25,22 +30,42 @@ object Packs {
     val userDir: Path get() = FabricLoader.getInstance().configDir.resolve(FOLDER)
 
     fun load() {
-        val byId = LinkedHashMap<String, Pack>()
-        read(userDir, null, byId)
-        for (mod in FabricLoader.getInstance().allMods) mod.findPath(FOLDER).orElse(null)?.let { read(it, mod.metadata.name, byId) }
-        all = byId.values.toList()
+        val found = ArrayList<Pack>()
+        read(userDir, null, found)
+        for (mod in FabricLoader.getInstance().allMods) mod.findPath(FOLDER).orElse(null)?.let { read(it, mod.metadata.name, found) }
+        val (on, waiting) = choose(found, Psst.config.acceptedPacks)
+        all = on
+        pending = waiting
         profiles = all.mapNotNull { p -> p.preset?.let { PresetProfile(it, p) } }
-        if (all.isNotEmpty()) Psst.LOG.info("Server packs: {}", byId.keys.joinToString())
+        if (all.isNotEmpty()) Psst.LOG.info("Server packs: {}", all.joinToString { it.id })
     }
 
-    private fun read(dir: Path, from: String?, into: MutableMap<String, Pack>) {
+    /** Of the packs [found], the player's first: those that are on, one an id, and those waiting to be accepted. */
+    fun choose(found: List<Pack>, accepted: Map<String, String>): Pair<List<Pack>, List<Pack>> {
+        val (on, waiting) = found.partition { it.from != null || accepted[it.id] == it.digest }
+        return on.distinctBy { it.id } to waiting.distinctBy { it.id }
+    }
+
+    /** The player's pack on, as it is now: then [load] again. */
+    fun accept(pack: Pack) {
+        Psst.config.acceptedPacks[pack.id] = pack.digest
+        Psst.config.save()
+    }
+
+    /** The player's pack off again: then [load] again. */
+    fun refuse(pack: Pack) {
+        Psst.config.acceptedPacks.remove(pack.id)
+        Psst.config.save()
+    }
+
+    private fun read(dir: Path, from: String?, into: MutableList<Pack>) {
         if (!Files.isDirectory(dir)) return
         runCatching {
             Files.list(dir).use { entries ->
                 for (path in entries.sorted()) {
                     if (!Pack.looksLike(path)) continue
                     runCatching { Pack.read(path, from) }
-                        .onSuccess { into.putIfAbsent(it.id, it) }
+                        .onSuccess { into += it }
                         .onFailure { Psst.LOG.warn("Could not read the server pack {}: {}", path, it.toString()) }
                 }
             }
@@ -69,6 +94,8 @@ object Packs {
             val server = p.path.resolve(Pack.SERVER)
             if (Files.exists(server)) Files.copy(server, to.resolve(Pack.SERVER))
             for ((name, source) in p.scripts) Files.writeString(to.resolve(Pack.SCRIPTS).resolve(name), source)
+            // the mod's as it was, which was on
+            accept(Pack.read(to))
         }
         to
     }.onFailure { Psst.LOG.warn("Could not copy the pack {}: {}", p.id, it.toString()) }.getOrNull()
@@ -86,6 +113,8 @@ object Packs {
         val folder = Files.createDirectories(userDir.resolve(id))
         Files.writeString(folder.resolve(Pack.MANIFEST), Pack.write(Pack.Manifest(id = id, name = preset.name, addresses = preset.addresses)))
         Files.writeString(folder.resolve(Pack.SERVER), ServerPreset.write(preset))
+        // made here, by you
+        accept(Pack.read(folder))
         load()
         folder
     }.onFailure { Psst.LOG.warn("Could not save the pack {}: {}", name, it.toString()) }.getOrNull()

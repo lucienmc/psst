@@ -1,5 +1,6 @@
 package dev.psst.compat
 
+import dev.pane.Input
 import dev.pane.PixelIcon
 import dev.pane.Theme
 import dev.pane.settings.Lines
@@ -30,6 +31,7 @@ import dev.psst.ui.ChannelColors
 import dev.psst.ui.ChannelIcon
 import dev.psst.ui.ChatApp
 import dev.psst.ui.ChatFrame
+import dev.psst.ui.PackScreen
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import java.nio.file.Files
@@ -526,11 +528,18 @@ object PsstSettings {
                 })
             }
             section("Packs") {
+                for (p in Packs.pending) {
+                    action("${p.name} (waiting)", "Review", { Input.open(PackScreen(Minecraft.getInstance().screen, p)) }) {
+                        description = "New or changed: off until you have read what it does and accepted it"
+                    }
+                }
                 for (p in Packs.all) {
                     val where = p.manifest.addresses.joinToString().ifBlank { "no address" }
                     val from = p.from
                     if (from == null) {
-                        action(p.name, "Open", { open(p.path) }) { description = "Yours · $where" }
+                        action(p.name, "Review", { Input.open(PackScreen(Minecraft.getInstance().screen, p)) }) {
+                            description = "Yours · $where. What it does, and turning it off"
+                        }
                     } else {
                         action(p.name, "Edit a copy", { Packs.copyToEdit(p)?.let(::open) }) {
                             description = "From $from · $where. A copy in your folder takes its place, once read again"
@@ -544,10 +553,7 @@ object PsstSettings {
                     description = "config/psst/packs: a folder or zip per server, with its chat formats, commands, channels, filters and scripts"
                     keywords = listOf("json", "preset", "pack", "folder")
                 }
-                action("Read them again", "Reload", {
-                    Packs.load()
-                    Psst.reload()
-                }) {
+                action("Read them again", "Reload", { Psst.reread() }) {
                     description = "After editing one: the chat reads its lines with the new formats at once"
                 }
             }
@@ -665,7 +671,7 @@ object PsstSettings {
                 action("Read them again", "Reload", { Scripts.reload() }) {
                     description = "After editing one, as /psst reload does"
                 }
-                for (file in Scripts.files()) {
+                for (file in Scripts.allowable()) {
                     val failed = Scripts.errors.lastOrNull { it.first == file }?.second
                     custom(file, 10, { g, x, y, _ ->
                         val font = Minecraft.getInstance().font

@@ -35,6 +35,8 @@ class Pack(
         var version: String = "",
         /** Parts of the address it is for ("skyblock.net"), any of them. */
         var addresses: List<String> = emptyList(),
+        /** What its scripts ask to do: "send" (commands and chat), "notify" (a line only you see). */
+        var permissions: List<String> = emptyList(),
     )
 
     val id get() = manifest.id

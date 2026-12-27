@@ -23,6 +23,7 @@ import dev.psst.ui.ChatApp
 import dev.psst.ui.ChatFrame
 import dev.psst.ui.ChatTabBar
 import dev.psst.ui.DmFeed
+import dev.psst.ui.PackScreen
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
@@ -30,6 +31,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.loader.api.FabricLoader
+import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
@@ -104,6 +106,16 @@ object Psst : ClientModInitializer {
         DmTabs.reload()
     }
 
+    /** The packs and scripts read from their files again, and all that is made of them. */
+    fun reread() {
+        Packs.load()
+        reload()
+        Scripts.reload()
+    }
+
+    /** /psst packs was typed: the first waiting pack is shown next tick. */
+    private var openPack = false
+
     override fun onInitializeClient() {
         // the mods' packs are all there at this point: their jars are, whatever order mods start in
         Packs.load()
@@ -118,10 +130,13 @@ object Psst : ClientModInitializer {
                     1
                 }.then(
                     ClientCommandManager.literal("reload").executes {
-                        Packs.load()
-                        reload()
-                        Scripts.reload()
+                        reread()
                         it.source.sendFeedback(Component.literal(PREFIX + "Packs and scripts read again: " + Scripts.errors.size + " scripts failed"))
+                        1
+                    },
+                ).then(
+                    ClientCommandManager.literal("packs").executes {
+                        if (Packs.pending.isEmpty()) openSettings = true else openPack = true
                         1
                     },
                 ),
@@ -138,12 +153,19 @@ object Psst : ClientModInitializer {
             // before the server's first line, so it is kept as this server's
             Minecraft.getInstance().player?.let { account = it.uuid.toString() }
             History.tick()
+            if (Packs.pending.any { it.matches(Packs.address().orEmpty()) }) {
+                Game.show(Component.literal(PREFIX + "A server pack is waiting for you: /psst packs").withStyle(ChatFormatting.GRAY))
+            }
         }
         Game.hud("dm_feed", DmFeed::render)
         Game.hud("compact_chat", ChatApp::renderHud)
         Game.hud("dm_widget", ChatTabBar::renderHud)
         ClientTickEvents.END_CLIENT_TICK.register { mc ->
             mc.player?.let { account = it.uuid.toString() }
+            if (openPack) {
+                openPack = false
+                Packs.pending.firstOrNull()?.let { Input.open(PackScreen(null, it)) }
+            }
             if (openSettings) {
                 openSettings = false
                 Input.open(settings(null))

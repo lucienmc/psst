@@ -240,6 +240,9 @@ class PsstConfig {
     /** Spam hidden from the chat, still in the log; edited in game. */
     var chatFilters: MutableList<ChatFilter> = ArrayList()
 
+    /** The packs of yours you accepted, by id: the hash of the files as accepted, so a changed one asks again. */
+    var acceptedPacks: MutableMap<String, String> = HashMap()
+
     /** The packs' filters you turned on or off, by "<pack id>/<filter name>"; the rest are as their pack says. */
     var packFilters: MutableMap<String, Boolean> = HashMap()
 
