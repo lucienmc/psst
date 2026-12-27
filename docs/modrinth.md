@@ -32,7 +32,7 @@ What to put on the project's Modrinth page. The description below is Markdown, r
 - Filters and spam detection. Muting and filtering never delete anything.
 - Search, and history kept across sessions.
 - DM toasts, desktop notifications and sounds.
-- Translation with a local model (Ollama) or DeepL.
+- Translation on right-click, with your own DeepL key.
 - Two looks: an app over the screen, or the game's own chat with tabs.
 
 It reads common chat formats. For a server it can't read, right-click a line, then Sort as › Teach Psst this chat.

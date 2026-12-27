@@ -73,21 +73,6 @@ class PsstConfig {
     /** Your DeepL API key, for Translate on a message; a free one (DeepL API Free) ends in ":fx". */
     var deeplKey = ""
 
-    /** A local model for translating, served by Ollama on this computer ("qwen2.5:3b"); empty for DeepL. */
-    var translateModel = ""
-
-    /** Where Ollama listens. */
-    var translateUrl = "http://localhost:11434"
-
-    /** The local model on the processor only: no graphics memory, no effect on frames, slower (1 to 3 s a line). */
-    var translateCpu = false
-
-    /** With a local model: players' messages in another language translated as they come, under them. */
-    var autoTranslate = true
-
-    /** Words the model keeps as they are, with what they mean ("is = island"), on top of the server's. */
-    var glossary: MutableList<String> = ArrayList()
-
     /** While playing, a widget in the bottom left corner: who sent DMs you haven't read, and your favorites online. */
     var dmWidget = true
 

@@ -13,7 +13,7 @@ import java.util.zip.ZipOutputStream
 
 class PackTest {
     private val manifest = """{"id":"ex","name":"Example","format":1,"addresses":["Example.net"]}"""
-    private val files = mapOf("pack.json" to manifest, "server.json" to """{"glossary":["gg = good game"]}""", "scripts/a.js" to "psst.log('a')")
+    private val files = mapOf("pack.json" to manifest, "server.json" to """{"actionBar":["gg = good game"]}""", "scripts/a.js" to "psst.log('a')")
 
     private fun folder(dir: Path, files: Map<String, String> = this.files): Path {
         for ((name, text) in files) dir.resolve(name).also { Files.createDirectories(it.parent) }.let { Files.writeString(it, text) }
@@ -35,7 +35,7 @@ class PackTest {
         val pack = Pack.read(folder(dir))
         assertEquals("Example", pack.name)
         assertEquals("Example", pack.preset!!.name)
-        assertEquals(listOf("gg = good game"), pack.preset!!.glossary)
+        assertEquals(listOf("gg = good game"), pack.preset!!.actionBar)
         assertEquals(setOf("a.js"), pack.scripts.keys)
         assertTrue(pack.matches("play.example.net"))
     }

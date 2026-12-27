@@ -19,8 +19,6 @@ class ServerPreset(
     var serverLines: ServerLines = ServerLines(),
     /** How to tell which of a network's servers we are on; null where there is one, or no way. */
     var servers: Servers? = null,
-    /** Its chat's words a translation keeps as they are, with what they mean: "is = island". */
-    var glossary: List<String> = emptyList(),
     /**
      * The server's chat channels, read as they are, never copied into the settings. One named "Global" says what
      * Global sends and where. Nothing is sent for a channel the preset doesn't list for the server you are on.

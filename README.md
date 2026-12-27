@@ -5,7 +5,7 @@ Minecraft's chat as a chat app. Client-side, Fabric, 1.19.2 to 26.4.
 - Channels and DM tabs, members list, player cards with notes and nicknames
 - Filters, spam detection, mute
 - Search, history across sessions, DM alerts
-- Translation (Ollama or DeepL)
+- Translation (DeepL, with your own key)
 - Two looks: an app over the screen, or the game's own chat with tabs
 - Server packs, scripts, a plugin API
 

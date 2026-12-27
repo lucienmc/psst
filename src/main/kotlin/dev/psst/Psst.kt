@@ -13,7 +13,6 @@ import dev.psst.chat.DmTabs
 import dev.psst.chat.History
 import dev.psst.chat.Players
 import dev.psst.chat.Replacements
-import dev.psst.chat.Speakers
 import dev.psst.compat.Game
 import dev.psst.compat.PsstSettings
 import dev.psst.script.Scripts
@@ -182,12 +181,10 @@ object Psst : ClientModInitializer {
             val here = profile()
             for (p in Packs.profiles) p.lists?.tick(mc, p === here && mc.level != null)
             ChatHistory.tick(System.currentTimeMillis())
-            Speakers.tick(System.currentTimeMillis())
             Scripts.tick(System.currentTimeMillis())
         }
         ClientLifecycleEvents.CLIENT_STOPPING.register {
             ChatHistory.saveNow()
-            Speakers.save()
             Players.save()
         }
     }

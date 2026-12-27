@@ -54,8 +54,6 @@ class PresetProfile(val preset: ServerPreset, val pack: Pack? = null) : ServerPr
 
     override fun ignoreCommand(name: String): String? = preset.commands.ignore?.replace("{name}", name)
 
-    override fun glossary(): List<String> = preset.glossary
-
     override val maxCommand: Int get() = preset.commands.maxLength
 
     override fun isSwitchAnswer(text: String): Boolean = switchAnswer?.containsMatchIn(text) == true

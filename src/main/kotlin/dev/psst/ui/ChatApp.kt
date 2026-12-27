@@ -26,7 +26,6 @@ import dev.psst.chat.Profiles
 import dev.psst.chat.SearchQuery
 import dev.psst.chat.Prompts
 import dev.psst.chat.ServerSenders
-import dev.psst.chat.Speakers
 import dev.psst.chat.Translate
 import dev.psst.chat.Vibes
 import dev.psst.compat.Game
@@ -135,7 +134,6 @@ object ChatApp {
             val style = nameStyle(m, it)
             Profiles.saw(it, Game.hoverText(style), style.clickEvent, m.line?.rank)
         }
-        autoTranslate(m)
         while (all.size > KEPT) all.removeFirst()
         if (Psst.active()) ChatHistory.add(m)
     }
@@ -1115,27 +1113,7 @@ object ChatApp {
     private val translated = java.util.WeakHashMap<Msg, Boolean>()
     private var translatedVersion = 0
 
-    /** Messages translated as they came, shown so once that is back and is in another language. */
-    private val autoTranslated = java.util.Collections.newSetFromMap(java.util.WeakHashMap<Msg, Boolean>())
-
-    private fun shownTranslated(m: Msg): Boolean = translated[m] ?: (m in autoTranslated && autoReady(m))
-
-    private fun autoReady(m: Msg): Boolean {
-        val r = Translate.get(plain(m)) ?: return false
-        val text = r.text ?: return false
-        return r.from != Translate.targetCode() && !text.equals(plain(m).trim(), ignoreCase = true)
-    }
-
-    /** A player's message, with a local model: sent to it if [Speakers] says it may need translating. */
-    private fun autoTranslate(m: Msg) {
-        if (!Psst.active() || !Psst.config.autoTranslate || !Translate.local() || !m.player) return
-        val sender = m.sender ?: return
-        if (m.line?.type == ChatLine.Type.SENT || sender.equals(Minecraft.getInstance().user.name, ignoreCase = true)) return
-        val text = plain(m)
-        if (!Speakers.wants(sender, text, Translate.targetCode())) return
-        autoTranslated += m
-        Translate.request(text, auto = true, speaker = sender)
-    }
+    private fun shownTranslated(m: Msg): Boolean = translated[m] == true
 
     /**
      * A message's right-click menu, short as Discord's: their card, a DM, one Copy (what is selected, else the

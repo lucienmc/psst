@@ -25,17 +25,6 @@
     "players": "players",
     "updated": "updateTs"
   },
-  "glossary": [
-    "is = island (your skyblock island); /is, /visit name: commands",
-    "ah = auction house",
-    "afk, afk chamber = a mob spawner room players pay to idle in",
-    "tp, tpa = teleport (request)",
-    "ma, mob arena = the mob arena minigame; gems = its currency",
-    "skybucks, $ = the server's money; k = thousand, m = million",
-    "croppers = crop hoppers",
-    "cata, cataclysm = a mob arena difficulty",
-    "gg, ty, np, ngl, idk, lmao, lol = chat slang, unchanged"
-  ],
   "channels": [
     {
       "name": "Global",

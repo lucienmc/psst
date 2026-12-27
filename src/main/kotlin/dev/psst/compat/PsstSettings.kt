@@ -589,41 +589,11 @@ object PsstSettings {
         }
 
         page("Translation", PixelIcon.TRANSLATE) {
-            section("On this computer") {
-                text("Local model", PsstConfig::translateModel) {
-                    description = "An Ollama model, as qwen2.5:3b: nothing leaves your computer. Install Ollama, then " +
-                        "ollama pull qwen2.5:3b. Empty: DeepL, on asking only"
-                    hint = "qwen2.5:3b"
-                    cleaner = { it.trim() }
-                    keywords = listOf("ollama")
-                }
-                toggle("Translate messages as they come", PsstConfig::autoTranslate) {
-                    description = "Players' messages in another language than the game's, translated under them. Who " +
-                        "writes what is learned as they talk"
-                    shownIf = { Psst.config.translateModel.isNotBlank() }
-                }
-                toggle("On the processor", PsstConfig::translateCpu) {
-                    description = "No graphics memory, no effect on frames; 1 to 3 s a line instead of 0.2 s. It loads again when switched"
-                    shownIf = { Psst.config.translateModel.isNotBlank() }
-                    keywords = listOf("cpu")
-                }
-                text("Ollama address", PsstConfig::translateUrl) {
-                    cleaner = { it.trim() }
-                    shownIf = { Psst.config.translateModel.isNotBlank() }
-                }
-            }
             section("DeepL") {
                 text("DeepL API key", PsstConfig::deeplKey) {
                     online()
-                    description = "For Translate on a right-click, without a local model: only that message is sent. A free key: deepl.com/pro-api, DeepL API Free, 500,000 characters a month"
+                    description = "For Translate on a right-click: only that message is sent. A free key: deepl.com/pro-api, DeepL API Free, 500,000 characters a month"
                     cleaner = { it.trim() }
-                }
-            }
-            section("Words") {
-                lines("Glossary", PsstConfig::glossary) {
-                    description = "Words kept as they are, with what they mean, on top of the server's own"
-                    hint = "is = island"
-                    noun = "word"
                 }
             }
         }

@@ -10,9 +10,6 @@
     "ignore": "ignore {name}",
     "maxLength": 256
   },
-  "glossary": [
-    "gg, ty, np = chat slang, unchanged"
-  ],
   "channels": [
     {
       "name": "Local",

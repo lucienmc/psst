@@ -31,7 +31,6 @@ it to your server's lines, run `/psst reload`, then accept it: `/psst packs`.
 - `menus`: items for a player's right-click menu (`player`, with `{name}`) and # Server's (`server`), each a `label`
   and a `command`.
 - `prompts`: requests the server makes in chat, shown as a banner with buttons.
-- `glossary`: the server's words, which translation keeps as they are.
 
 Every field, with what it is for, is in
 [`ServerPreset.kt`](../src/main/kotlin/dev/psst/server/ServerPreset.kt). A real pack, tested against real lines, is

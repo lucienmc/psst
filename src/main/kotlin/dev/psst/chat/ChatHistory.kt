@@ -20,7 +20,6 @@ object ChatHistory {
     fun register() {
         ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->
             save()
-            Speakers.save()
         }
     }
 
