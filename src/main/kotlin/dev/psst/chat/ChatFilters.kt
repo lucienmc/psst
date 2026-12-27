@@ -2,7 +2,7 @@ package dev.psst.chat
 
 import dev.psst.Psst
 import dev.psst.PsstConfig
-import dev.psst.api.Scope
+import dev.psst.api.Plugins
 import dev.psst.server.Pack
 import dev.psst.server.Packs
 import net.minecraft.ChatFormatting
@@ -16,9 +16,6 @@ import java.util.regex.PatternSyntaxException
  */
 object ChatFilters {
     private var patterns: List<Pattern> = emptyList()
-
-    /** What plugins and scripts hide besides the config's ([dev.psst.api.PsstApi.hideLines]), each where it applies. */
-    val plugins: MutableList<Pair<Pattern, Scope>> = java.util.concurrent.CopyOnWriteArrayList()
 
     /** After the config changed. */
     fun reload(config: PsstConfig, packs: List<Pack> = Packs.here()) {
@@ -55,9 +52,8 @@ object ChatFilters {
         // every line seen once, as it comes: ads are told by how often they are said
         if (Ads.observe(text) && Ads.hide()) return true
         if (patterns.isNotEmpty() && matches(patterns, text)) return true
-        if (plugins.isEmpty()) return false
-        val address = Packs.address()
-        return plugins.any { (pattern, scope) -> scope.covers(address) && pattern.matcher(text).find() }
+        // what plugins and scripts hide besides
+        return Plugins.hides(text)
     }
 
     fun matches(patterns: List<Pattern>, text: String): Boolean = patterns.any { it.matcher(text).find() }

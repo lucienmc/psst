@@ -125,7 +125,7 @@ object DmTabs {
     private val channelTabs = HashMap<Channel, Tab>()
 
     /** Other mods' channels, each its tab, shown or not. */
-    private fun channelTabs(): List<Tab> = Plugins.channels.map { c ->
+    private fun channelTabs(): List<Tab> = Plugins.channels().map { c ->
         channelTabs.getOrPut(c) { Tab(c.name, PsstConfig.ChatTab(c.name, c.short, true, "", "", false, ""), channel = c) }
     }
 
@@ -407,7 +407,8 @@ object DmTabs {
         carried.clear()
         ads.unread = 0
         server.unread = 0
-        channelTabs().forEach { it.unread = 0 }
+        // those of the server left, too
+        channelTabs.values.forEach { it.unread = 0 }
         if (isChatOpen) refresh()
     }
 

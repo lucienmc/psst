@@ -2,28 +2,30 @@ package dev.psst.api
 
 import dev.pane.PopupMenu
 import dev.psst.Psst
-import dev.psst.chat.ChatFilters
 import dev.psst.chat.ChatLine
+import dev.psst.server.Packs
 import net.fabricmc.loader.api.FabricLoader
+import java.util.regex.Pattern
 
 /**
- * The [PsstApi] as Psst implements it, what plugins and scripts registered through it, and the plugins started.
- * Finding plugins is the one place the loader is asked: the `psst` entrypoint of each mod.
+ * What plugins and scripts added, in one [Registry] a kind, and the plugins started. Each registers through an
+ * [api] of its own, which knows whose it is and where it applies. Finding plugins is the one place the loader is
+ * asked: the `psst` entrypoint of each mod.
  */
-internal object Plugins : PsstApi {
-    /** Other mods' server chats, after the presets. */
-    private val profiles = ArrayList<ServerProfile>()
-
-    /** Channels plugins and scripts add, after the config's own. */
-    val channels = ArrayList<Channel>()
-
-    private val playerMenus = ArrayList<(String) -> List<MenuItem>>()
-    private val serverMenus = ArrayList<() -> List<MenuItem>>()
-    private val ownLines = ArrayList<(String) -> Boolean>()
-    private val lineListeners = ArrayList<(LineEvent) -> Unit>()
-    private val dmListeners = ArrayList<(String, String) -> Unit>()
-    private val sentListeners = ArrayList<() -> Unit>()
-    private val tabHiders = ArrayList<() -> Boolean>()
+internal object Plugins {
+    private val profiles = Registry<ServerProfile>()
+    private val channels = Registry<Channel>()
+    private val playerMenus = Registry<(String) -> List<MenuItem>>()
+    private val serverMenus = Registry<() -> List<MenuItem>>()
+    private val ownLines = Registry<(String) -> Boolean>()
+    private val hides = Registry<Pattern>()
+    private val lineListeners = Registry<(LineEvent) -> Unit>()
+    private val dmListeners = Registry<(String, String) -> Unit>()
+    private val sentListeners = Registry<() -> Unit>()
+    private val tabHiders = Registry<() -> Boolean>()
+    private val all = listOf(
+        profiles, channels, playerMenus, serverMenus, ownLines, hides, lineListeners, dmListeners, sentListeners, tabHiders,
+    )
 
     /** The mods whose plugin was found: their name, and whether it started. */
     val started = ArrayList<Pair<String, Boolean>>()
@@ -31,72 +33,69 @@ internal object Plugins : PsstApi {
     /** Starts every plugin; one that fails is logged and skipped. */
     fun start() {
         for (container in FabricLoader.getInstance().getEntrypointContainers("psst", PsstPlugin::class.java)) {
-            val ok = runCatching { container.entrypoint.onPsst(this) }
-                .onFailure { Psst.LOG.error("The plugin of {} failed to start", container.provider.metadata.id, it) }
+            val id = container.provider.metadata.id
+            val ok = runCatching { container.entrypoint.onPsst(api(id)) }
+                .onFailure { Psst.LOG.error("The plugin of {} failed to start", id, it) }
                 .isSuccess
             started += container.provider.metadata.name to ok
         }
     }
 
-    // ---- what plugins register
+    /** The [PsstApi] of [owner], what it registers applying where [scope] says. */
+    fun api(owner: String, scope: Scope = Scope.EVERYWHERE): PsstApi = Api(owner, scope)
 
-    override fun profile(profile: ServerProfile) {
-        profiles += profile
+    /** Everything of the owners [whose] says, gone. */
+    fun remove(whose: (String) -> Boolean) {
+        for (registry in all) registry.remove(whose)
     }
 
-    override fun channel(channel: Channel) {
-        channels += channel
+    private class Api(private val owner: String, private val scope: Scope) : PsstApi {
+        override fun forServers(vararg addresses: String): PsstApi = Api(owner, Scope(addresses.toList()))
+
+        override fun profile(profile: ServerProfile) = profiles.add(owner, scope, profile)
+
+        override fun channel(channel: Channel) = channels.add(owner, scope, channel)
+
+        override fun playerMenu(items: (String) -> List<MenuItem>) = playerMenus.add(owner, scope, items)
+
+        override fun serverMenu(items: () -> List<MenuItem>) = serverMenus.add(owner, scope, items)
+
+        override fun ownLines(owns: (String) -> Boolean) = ownLines.add(owner, scope, owns)
+
+        override fun hideLines(pattern: Regex) = hides.add(owner, scope, pattern.toPattern())
+
+        override fun onLine(listener: (LineEvent) -> Unit) = lineListeners.add(owner, scope, listener)
+
+        override fun onDm(listener: (String, String) -> Unit) = dmListeners.add(owner, scope, listener)
+
+        override fun onSent(listener: () -> Unit) = sentListeners.add(owner, scope, listener)
+
+        override fun hideTabList(hides: () -> Boolean) = tabHiders.add(owner, scope, hides)
     }
 
-    override fun playerMenu(items: (String) -> List<MenuItem>) {
-        playerMenus += items
-    }
-
-    override fun serverMenu(items: () -> List<MenuItem>) {
-        serverMenus += items
-    }
-
-    override fun ownLines(owns: (String) -> Boolean) {
-        ownLines += owns
-    }
-
-    override fun hideLines(pattern: Regex) {
-        ChatFilters.plugins += pattern.toPattern() to Scope.EVERYWHERE
-    }
-
-    override fun onLine(listener: (LineEvent) -> Unit) {
-        lineListeners += listener
-    }
-
-    override fun onDm(listener: (String, String) -> Unit) {
-        dmListeners += listener
-    }
-
-    override fun onSent(listener: () -> Unit) {
-        sentListeners += listener
-    }
-
-    override fun hideTabList(hides: () -> Boolean) {
-        tabHiders += hides
-    }
-
-    // ---- what Psst asks of them
+    // ---- what Psst asks of them, of those that apply on the server we are on
 
     /** The plugin's profile for a server by its [address], lowercased. */
-    fun profile(address: String): ServerProfile? = profiles.firstOrNull { it.matches(address) }
+    fun profile(address: String): ServerProfile? = profiles.at(address).firstOrNull { it.matches(address) }
+
+    /** The channels plugins and scripts add here, after the config's own. */
+    fun channels(): List<Channel> = channels.at(Packs.address())
 
     /** Items for a player's right-click menu, wherever it opens. */
-    fun playerItems(name: String): List<PopupMenu.Item> = playerMenus.flatMap { m -> m(name).map(::item) }
+    fun playerItems(name: String): List<PopupMenu.Item> = playerMenus.at(Packs.address()).flatMap { m -> m(name).map(::item) }
 
     /** Items for # Server's right-click menu. */
-    fun serverItems(): List<PopupMenu.Item> = serverMenus.flatMap { m -> m().map(::item) }
+    fun serverItems(): List<PopupMenu.Item> = serverMenus.at(Packs.address()).flatMap { m -> m().map(::item) }
 
     /** Whether a line, formatting stripped, is a plugin's own: no player's whatever it looks like. */
-    fun owns(text: String): Boolean = ownLines.any { it(text) }
+    fun owns(text: String): Boolean = ownLines.at(Packs.address()).any { it(text) }
+
+    /** Whether a plugin or script keeps a line, formatting stripped, out of the chat. */
+    fun hides(text: String): Boolean = hides.at(Packs.address()).any { it.matcher(text).find() }
 
     /** Whether a plugin shows something else on the player list's key. */
     @JvmStatic
-    fun hidesTabList(): Boolean = tabHiders.any { it() }
+    fun hidesTabList(): Boolean = tabHiders.at(Packs.address()).any { it() }
 
     /** You sent a chat message (not a command). */
     @JvmStatic
@@ -105,16 +104,15 @@ internal object Plugins : PsstApi {
     /** A DM came in from [from]. */
     fun dm(from: String, message: String) = notify(dmListeners) { it(from, message) }
 
-    /** A new line, to the plugins listening. */
+    /** A new line, to those listening. */
     fun line(text: String, chat: ChatLine?) {
-        if (lineListeners.isEmpty()) return
         val event = LineEvent(text, chat)
         notify(lineListeners) { it(event) }
     }
 
     /** A listener that throws is logged and skipped, not let into the chat. */
-    private fun <T> notify(listeners: List<T>, call: (T) -> Unit) {
-        for (l in listeners.toList()) runCatching { call(l) }.onFailure { Psst.LOG.warn("A plugin's listener failed", it) }
+    private fun <T> notify(listeners: Registry<T>, call: (T) -> Unit) {
+        for (l in listeners.at(Packs.address())) runCatching { call(l) }.onFailure { Psst.LOG.warn("A plugin's listener failed", it) }
     }
 
     private fun item(i: MenuItem) = PopupMenu.Item(i.label, i.icon, checked = i.checked, danger = i.danger) { i.action() }

@@ -6,8 +6,8 @@ import dev.psst.Psst
 import dev.psst.api.Channel
 import dev.psst.api.LineEvent
 import dev.psst.api.Plugins
+import dev.psst.api.PsstApi
 import dev.psst.api.Scope
-import dev.psst.chat.ChatFilters
 import dev.psst.chat.ChatLine
 import dev.psst.compat.Game
 import dev.psst.server.Packs
@@ -36,23 +36,15 @@ object Scripts {
     private val dir: Path get() = FabricLoader.getInstance().configDir.resolve("psst/scripts")
     private val permissions: Path get() = FabricLoader.getInstance().configDir.resolve("psst/scripts.json")
 
-    /** What a script has asked of Psst, kept to take away again on a reload. */
-    private class Loaded(val file: String, val scope: Scriptable, val where: Scope) {
-        /** Whether it applies on the server we are on: what it is told of, and what it adds. */
-        fun here() = where.covers(Packs.address())
+    /** Who a script's registrations are kept under. */
+    private const val OWNER = "script:"
 
-        val onLine = ArrayList<Function>()
-        val onDm = ArrayList<Function>()
-        val onSent = ArrayList<Function>()
-        val channels = ArrayList<Channel>()
-        val hides = ArrayList<Pair<Pattern, Scope>>()
-    }
+    private class Loaded(val file: String, val scope: Scriptable, val api: PsstApi)
 
     private val loaded = ArrayList<Loaded>()
 
     /** The last things that went wrong in scripts, newest last: the file and what. */
     val errors = ArrayList<Pair<String, String>>()
-    private var hooked = false
 
     /** Reads every script, after taking away what the earlier ones added. */
     fun reload() {
@@ -74,20 +66,11 @@ object Scripts {
                 load(name, { source }, Scope(pack.manifest.addresses), allowed[name].orEmpty().toSet() + asked)
             }
         }
-        if (!hooked) {
-            hooked = true
-            Plugins.onLine { e -> dispatchLine(e) }
-            Plugins.onDm { from, message -> dispatch({ it.onDm }, arrayOf(from, message)) }
-            Plugins.onSent { dispatch({ it.onSent }, emptyArray()) }
-        }
         Psst.LOG.info("Scripts: {} read, {} failed", loaded.size, errors.size)
     }
 
     private fun unload() {
-        for (l in loaded) {
-            Plugins.channels.removeAll(l.channels.toSet())
-            ChatFilters.plugins.removeAll(l.hides.toSet())
-        }
+        Plugins.remove { it.startsWith(OWNER) }
         loaded.clear()
     }
 
@@ -143,15 +126,14 @@ object Scripts {
     private fun load(file: String, source: () -> String, where: Scope, allow: Set<String>) {
         Sandbox.call { cx ->
             val scope = Sandbox.scope(cx)
-            val l = Loaded(file, scope, where)
+            val l = Loaded(file, scope, Plugins.api(OWNER + file, where))
             ScriptableObject.putProperty(scope, "psst", api(cx, scope, l, allow))
             try {
                 cx.evaluateString(scope, source(), file, 1, null)
                 loaded += l
             } catch (e: Throwable) {
                 // what it added before failing goes too: a script is all or nothing
-                Plugins.channels.removeAll(l.channels.toSet())
-                ChatFilters.plugins.removeAll(l.hides.toSet())
+                Plugins.remove { it == OWNER + file }
                 fail(file, e.message ?: e.toString(), e)
             }
         }
@@ -174,15 +156,11 @@ object Scripts {
             return false
         }
         define("log") { a -> Psst.LOG.info("[{}] {}", l.file, a.firstOrNull()?.let(Context::toString)); null }
-        define("onLine") { a -> (a.firstOrNull() as? Function)?.let { l.onLine += it }; null }
-        define("onDm") { a -> (a.firstOrNull() as? Function)?.let { l.onDm += it }; null }
-        define("onSent") { a -> (a.firstOrNull() as? Function)?.let { l.onSent += it }; null }
+        define("onLine") { a -> (a.firstOrNull() as? Function)?.let { f -> l.api.onLine { e -> call(l, f) { cx -> arrayOf(line(cx, l, e)) } } }; null }
+        define("onDm") { a -> (a.firstOrNull() as? Function)?.let { f -> l.api.onDm { from, message -> call(l, f) { arrayOf(from, message) } } }; null }
+        define("onSent") { a -> (a.firstOrNull() as? Function)?.let { f -> l.api.onSent { call(l, f) { emptyArray() } } }; null }
         define("hide") { a ->
-            val p = regex(a.firstOrNull())
-            if (p != null) {
-                l.hides += p to l.where
-                ChatFilters.plugins += p to l.where
-            }
+            regex(a.firstOrNull())?.let { l.api.hideLines(it.toRegex()) }
             null
         }
         define("channel") { a ->
@@ -193,9 +171,7 @@ object Scripts {
                 fail(l.file, "psst.channel needs a name and a pattern")
             } else {
                 val short = text(spec, "short") ?: name.take(1).uppercase()
-                val c = ScriptChannel(name, short, l::here, pattern, regex(prop(spec, "news")), text(spec, "prefix"))
-                l.channels += c
-                Plugins.channels += c
+                l.api.channel(ScriptChannel(name, short, pattern, regex(prop(spec, "news")), text(spec, "prefix")))
             }
             null
         }
@@ -230,36 +206,26 @@ object Scripts {
     }
 
     /** A channel a script added: the lines [pattern] finds are its, and [news] ones stay in the chat too. */
-    private class ScriptChannel(name: String, short: String, val here: () -> Boolean, val pattern: Pattern, val news: Pattern?, val prefix: String?) : Channel(name, short) {
+    private class ScriptChannel(name: String, short: String, val pattern: Pattern, val news: Pattern?, val prefix: String?) : Channel(name, short) {
         override fun owns(text: String) = pattern.matcher(text).find()
         override fun news(text: String) = news?.matcher(text)?.find() == true
-        override fun shown() = here()
+        override fun shown() = true
         override fun prefix(): String? = prefix
     }
 
     // ---- what a script is told
 
-    private fun dispatchLine(e: LineEvent) {
-        for (l in loaded.filter { it.here() }) {
-            for (f in l.onLine) {
-                call(l, f) { cx ->
-                    val o = cx.newObject(l.scope)
-                    val chat: ChatLine? = e.chat
-                    ScriptableObject.putProperty(o, "text", e.text)
-                    ScriptableObject.putProperty(o, "player", chat != null)
-                    ScriptableObject.putProperty(o, "name", chat?.username)
-                    ScriptableObject.putProperty(o, "rank", chat?.rank)
-                    ScriptableObject.putProperty(o, "message", chat?.message)
-                    ScriptableObject.putProperty(o, "dm", chat?.dm == true)
-                    ScriptableObject.putProperty(o, "sent", chat?.type == ChatLine.Type.SENT)
-                    arrayOf(o)
-                }
-            }
-        }
-    }
-
-    private fun dispatch(handlers: (Loaded) -> List<Function>, args: Array<Any?>) {
-        for (l in loaded.filter { it.here() }) for (f in handlers(l)) call(l, f) { args }
+    private fun line(cx: Context, l: Loaded, e: LineEvent): Scriptable {
+        val o = cx.newObject(l.scope)
+        val chat: ChatLine? = e.chat
+        ScriptableObject.putProperty(o, "text", e.text)
+        ScriptableObject.putProperty(o, "player", chat != null)
+        ScriptableObject.putProperty(o, "name", chat?.username)
+        ScriptableObject.putProperty(o, "rank", chat?.rank)
+        ScriptableObject.putProperty(o, "message", chat?.message)
+        ScriptableObject.putProperty(o, "dm", chat?.dm == true)
+        ScriptableObject.putProperty(o, "sent", chat?.type == ChatLine.Type.SENT)
+        return o
     }
 
     private fun call(l: Loaded, f: Function, args: (Context) -> Array<Any?>) {
