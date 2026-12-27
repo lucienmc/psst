@@ -129,8 +129,17 @@ object DmTabs {
         channelTabs.getOrPut(c) { Tab(c.name, PsstConfig.ChatTab(c.name, c.short, true, "", "", false, ""), channel = c) }
     }
 
-    /** Whether a line, formatting stripped, goes to another mod's channel only: not the chat's or Server's. */
-    private fun channelOnly(text: String): Boolean = channelTabs().any { val c = it.channel!!; c.shown() && c.owns(text) && !c.news(text) }
+    /** Where a line that is no DM goes, formatting stripped, see [Route]; [player] as [ServerSenders] tells it. */
+    private fun route(text: String, player: Boolean = isPlayer(text)): Route<Tab> {
+        val owners = channelTabs().filter { val c = it.channel!!; c.shown() && c.owns(text) }
+        return Route(
+            ad = Ads.isAd(text),
+            player = player,
+            owners = owners,
+            theirs = owners.any { !it.channel!!.news(text) },
+            matches = here().filter { it.regex!!.containsMatchIn(text) },
+        )
+    }
 
     /** Another mod's channel came or went (shown now, or no longer): the chat redrawn. */
     fun channelsChanged() {
@@ -300,12 +309,21 @@ object DmTabs {
         if (tab == null) globalUnread = 0 else tab.unread = 0
     }
 
-    /** Whether a line of Global's, formatting stripped, is news there: not your own, nor a muted player's. */
+    /** Whether a line of Global's is news there: not your own, nor a muted player's. */
     private fun globalNews(text: String): Boolean {
-        val line = ChatLine.parse(text)
-        if (!belongs(text, false, ServerSenders.isPlayer(line), false, null)) return false
-        val name = line?.username ?: return true
+        val name = ChatLine.parse(text)?.username ?: return true
         return !name.equals(Minecraft.getInstance().user.name, ignoreCase = true) && !isMuted(name)
+    }
+
+    /** A line that is no DM, counted unread where it went and isn't seen. */
+    private fun count(text: String) {
+        val counted = route(text).counted(serverOn())
+        fun unseen(tab: Tab) = !(tab === selected && isChatOpen)
+        for (tab in counted.owners) if (unseen(tab)) tab.unread++
+        if (counted.spam && Ads.channel() && unseen(ads)) ads.unread++
+        if (counted.server && unseen(server)) server.unread++
+        for (tab in counted.channels) if (unseen(tab) && !isOwn(tab, text)) tab.unread++
+        if (counted.global && !(isChatOpen && selected() == null) && globalNews(text)) globalUnread++
     }
 
     /** The line if it is a DM, received or sent; null otherwise. */
@@ -327,23 +345,7 @@ object DmTabs {
             ChatPeek.add(message)
             if (!Psst.active()) return
             val text = ChatFormatting.stripFormatting(message.string) ?: return
-            if (restored(tag)) return
-            for (tab in channelTabs()) {
-                val c = tab.channel!!
-                if (!c.shown() || !c.owns(text)) continue
-                if (!(tab === selected && isChatOpen)) tab.unread++
-                if (!c.news(text)) return
-            }
-            if (Ads.channel() && Ads.isAd(text)) {
-                if (!(ads === selected && isChatOpen)) ads.unread++
-                return
-            }
-            if (serverOn() && !isPlayer(text) && !(server === selected && isChatOpen)) server.unread++
-            for (tab in here()) {
-                if (!tab.regex!!.containsMatchIn(text) || (tab === selected && isChatOpen)) continue
-                if (!isOwn(tab, text)) tab.unread++
-            }
-            if (!(isChatOpen && selected() == null) && globalNews(text)) globalUnread++
+            if (!restored(tag)) count(text)
             return
         }
         // A line a chat-history mod (Chat Patches) put back after a restart: already read, and already in
@@ -587,16 +589,19 @@ object DmTabs {
     @JvmStatic
     fun shows(message: Component): Boolean {
         val line = dm(message)
-        val text = ChatFormatting.stripFormatting(message.string) ?: ""
-        val ad = line == null && Ads.channel() && Ads.isAd(text)
-        if (!filtering()) return line == null && !ad && !channelOnly(text)
-        val tab = selected!!
-        if (tab === ads) return ad
-        tab.channel?.let { return line == null && it.owns(text) }
-        if (channelOnly(text)) return false
-        if (tab === server) return line == null && !isPlayer(text)
-        if (tab.isCustom) return line == null && !ad && tab.regex!!.containsMatchIn(text)
-        return line != null && tab.name.equals(line.username, ignoreCase = true)
+        val tab = if (filtering()) selected!! else null
+        // a DM is in its player's tab and nowhere else
+        if (line != null) return tab != null && tab !== ads && tab !== server && !tab.isCustom && tab.channel == null &&
+            tab.name.equals(line.username, ignoreCase = true)
+        val route = route(ChatFormatting.stripFormatting(message.string) ?: "")
+        return when {
+            tab == null -> route.inGame
+            tab === ads -> route.inSpam
+            tab.channel != null -> route.inOwner(tab)
+            tab === server -> route.inServer
+            tab.isCustom -> route.inChannel(tab)
+            else -> false
+        }
     }
 
     /**
@@ -635,16 +640,14 @@ object DmTabs {
      * in Global as well as in Server, so the answer is where it was asked.
      */
     fun belongs(text: String, isDm: Boolean, isPlayer: Boolean, isReply: Boolean, tab: Tab?): Boolean {
-        // hidden or in their channel, ads are out of the others
-        val ad = !isDm && Ads.isAd(text)
-        tab?.channel?.let { return !isDm && it.owns(text) }
-        if (!isDm && channelOnly(text)) return false
+        if (isDm) return false
+        val route = route(text, isPlayer)
         return when {
-            // a channel's lines (Local's "[L] ") are in that channel, not here
-            tab == null -> !isDm && !ad && (isPlayer || isReply || !serverOn()) && !inChannel(text)
-            tab === server -> !isDm && !isPlayer
-            tab === ads -> ad
-            tab.isCustom -> !isDm && !ad && tab.regex!!.containsMatchIn(text)
+            tab == null -> route.inGlobal(serverOn(), isReply)
+            tab.channel != null -> route.inOwner(tab)
+            tab === server -> route.inServer
+            tab === ads -> route.inSpam
+            tab.isCustom -> route.inChannel(tab)
             else -> false
         }
     }
@@ -652,11 +655,10 @@ object DmTabs {
     /** Whether a line of the other chat belongs in the peek over the tabs: not when the open tab shows it already. */
     fun peeks(message: Component): Boolean {
         val tab = selected() ?: return true
-        val text = ChatFormatting.stripFormatting(message.string) ?: ""
-        if (Ads.channel() && Ads.isAd(text)) return false
-        tab.channel?.let { return !it.owns(text) }
-        if (!tab.isCustom || tab === ads || tab === server) return true
-        return !tab.regex!!.containsMatchIn(text)
+        val route = route(ChatFormatting.stripFormatting(message.string) ?: "")
+        if (route.ad) return false
+        if (tab.channel != null) return !route.inOwner(tab)
+        return !tab.isCustom || tab === ads || tab === server || tab !in route.matches
     }
 
     /** The chat opened or closed: it shows the open tab, or everything again. */
