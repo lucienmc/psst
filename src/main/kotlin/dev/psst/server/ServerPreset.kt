@@ -34,6 +34,8 @@ class ServerPreset(
     var actionBar: List<String> = emptyList(),
     /** Items it adds to right-click menus: a player's, and # Server's. */
     var menus: Menus? = null,
+    /** Requests the server makes in chat lines and waits on, shown as a banner with buttons instead. */
+    var prompts: List<PromptRule> = emptyList(),
 ) {
     /**
      * Regexes on a line, formatting stripped, with the named groups `name`, `message` and, if it has one, `rank`.
@@ -61,6 +63,27 @@ class ServerPreset(
     )
 
     class ServerLines(var fromStrangers: String? = null)
+
+    /**
+     * A request: one of [asks] starts it; [follow] are the lines that come with it, [timeout] the one of them saying
+     * how long it stands (the group `seconds`, else [seconds]), [done] the server's word that it is over, shown over
+     * the hotbar. None of these lines reach the chat.
+     */
+    class PromptRule(
+        var title: String = "",
+        var asks: List<Ask> = emptyList(),
+        var follow: List<String> = emptyList(),
+        var timeout: String? = null,
+        var seconds: Int = 120,
+        var done: List<String> = emptyList(),
+        var buttons: List<Button> = emptyList(),
+    )
+
+    /** A regex on the request's first line, with the group `name` for who asks, and what the banner says (`{name}`). */
+    class Ask(var pattern: String = "", var text: String = "")
+
+    /** Sends [command], `{name}` who asked. */
+    class Button(var label: String = "", var command: String = "", var primary: Boolean = false)
 
     class Menus(var player: List<MenuEntry> = emptyList(), var server: List<MenuEntry> = emptyList())
 

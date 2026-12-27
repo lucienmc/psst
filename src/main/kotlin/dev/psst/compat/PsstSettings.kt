@@ -26,6 +26,7 @@ import dev.psst.chat.Replacements
 import dev.psst.chat.Storage
 import dev.psst.script.Scripts
 import dev.psst.server.PresetProfile
+import dev.psst.server.PackPrompts
 import dev.psst.server.Packs
 import dev.psst.ui.ChannelColors
 import dev.psst.ui.ChannelIcon
@@ -530,6 +531,30 @@ object PsstSettings {
                     }
                     g.drawString(font, text, x, y + 2, if (here != null) Theme.TEXT else Theme.MUTED, false)
                 })
+            }
+            section("Requests") {
+                toggle("Sound and notification", PsstConfig::promptAlerts) {
+                    alerts()
+                    description = "When a pack's request shows (a teleport request); the notification only while the game isn't focused"
+                }
+                for (pack in Packs.all) {
+                    for (rule in pack.preset?.prompts.orEmpty()) {
+                        val key = PackPrompts.key(pack, rule)
+                        add(
+                            Toggle(
+                                "${pack.name}: ${rule.title}",
+                                { Psst.config.packFilters[key] ?: true },
+                                {
+                                    Psst.config.packFilters[key] = it
+                                    PackPrompts.reload()
+                                },
+                                { true },
+                            ),
+                        ) {
+                            description = "A banner with buttons in place of the server's lines; off, the lines are in the chat"
+                        }
+                    }
+                }
             }
             section("Packs") {
                 for (p in Packs.pending) {

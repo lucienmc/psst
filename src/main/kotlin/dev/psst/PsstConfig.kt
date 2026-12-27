@@ -245,7 +245,13 @@ class PsstConfig {
     /** The packs of yours you accepted, by id: the hash of the files as accepted, so a changed one asks again. */
     var acceptedPacks: MutableMap<String, String> = HashMap()
 
-    /** The packs' filters you turned on or off, by "<pack id>/<filter name>"; the rest are as their pack says. */
+    /** A sound and a desktop notification for a pack's prompt (a teleport request). */
+    var promptAlerts = false
+
+    /**
+     * The packs' filters you turned on or off, by "<pack id>/<filter name>", and prompts, by
+     * "<pack id>/prompt:<title>"; the rest are as their pack says.
+     */
     var packFilters: MutableMap<String, Boolean> = HashMap()
 
     /** "regex => replacement", applied to what you send: chat, DM tabs and /msg, /r. */

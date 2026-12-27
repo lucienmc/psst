@@ -22,6 +22,9 @@ object Consent {
                 for (item in menus.player) lines += "\"${item.label}\" on a player sends /${item.command.removePrefix("/")}"
                 for (item in menus.server) lines += "\"${item.label}\" in # Server's menu sends /${item.command.removePrefix("/")}"
             }
+            for (prompt in preset.prompts) {
+                for (button in prompt.buttons) lines += "\"${button.label}\" on \"${prompt.title}\" sends /${button.command.removePrefix("/")}"
+            }
             preset.servers?.takeIf { it.url.isNotBlank() }?.let { lines += "Fetches ${it.url} every few seconds, to know which server you are on" }
         }
         for (script in pack.scripts.keys) lines += "Runs the script $script"

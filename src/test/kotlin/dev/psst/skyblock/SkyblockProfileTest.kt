@@ -2,6 +2,7 @@ package dev.psst.skyblock
 
 import dev.psst.chat.ChannelScope
 import dev.psst.chat.ChatLine
+import dev.psst.server.PromptTracker
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -99,5 +100,16 @@ class SkyblockProfileTest {
         assertEquals(listOf("Global" to "global", "Local" to "local"), sends("skyblock"))
         assertEquals(emptyList<Pair<String, String>>(), sends("mobarena"))
         assertEquals(emptyList<Pair<String, String>>(), sends(null))
+    }
+
+    @Test
+    fun teleportRequestsAreAPrompt() {
+        val tracker = PromptTracker(Skyblock.preset.prompts.single())
+        val asked = tracker.read("Eatbann has requested that you teleport to them.", 10_000) as PromptTracker.Line.Asked
+        assertEquals("Eatbann wants you to teleport to them", asked.text)
+        assertEquals(PromptTracker.Line.Follow, tracker.read("To teleport, type /tpaccept.", 10_100))
+        assertEquals(PromptTracker.Line.Follow, tracker.read("To deny this request, type /tpdeny.", 10_100))
+        assertEquals(60_000L, (tracker.read("This request will timeout after 60 seconds.", 10_100) as PromptTracker.Line.Timed).ms)
+        assertEquals(PromptTracker.Line.Done, tracker.read("Teleport request accepted.", 12_000))
     }
 }

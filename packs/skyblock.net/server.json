@@ -76,5 +76,40 @@
       "enabled": false,
       "pattern": "^\\[SkyWars\\] "
     }
+  ],
+  "prompts": [
+    {
+      "title": "Teleport request",
+      "asks": [
+        {
+          "pattern": "^(?<name>\\.?\\w+) has requested that you teleport to them\\.$",
+          "text": "{name} wants you to teleport to them"
+        },
+        {
+          "pattern": "^(?<name>\\.?\\w+) has requested to teleport to you\\.$",
+          "text": "{name} wants to teleport to you"
+        }
+      ],
+      "follow": [
+        "^To teleport, type /tpaccept\\.$",
+        "^To deny this request, type /tpdeny\\.$"
+      ],
+      "timeout": "^This request will timeout after (?<seconds>\\d+) seconds?\\.$",
+      "seconds": 120,
+      "done": [
+        "^Teleport request (accepted|denied)\\.$"
+      ],
+      "buttons": [
+        {
+          "label": "Deny",
+          "command": "tpdeny"
+        },
+        {
+          "label": "Accept",
+          "command": "tpaccept",
+          "primary": true
+        }
+      ]
+    }
   ]
 }

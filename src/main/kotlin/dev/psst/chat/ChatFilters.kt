@@ -4,6 +4,7 @@ import dev.psst.Psst
 import dev.psst.PsstConfig
 import dev.psst.api.Plugins
 import dev.psst.server.Pack
+import dev.psst.server.PackPrompts
 import dev.psst.server.Packs
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
@@ -48,6 +49,7 @@ object ChatFilters {
         // the answer to a chat tab's channel switch, which the mod sent, not you
         if (DmTabs.hidesSwitchAnswer(text)) return true
         // a passing status: in the action bar instead
+        if (PackPrompts.takes(message, text)) return true
         if (ActionBarLines.takes(message, text)) return true
         // every line seen once, as it comes: ads are told by how often they are said
         if (Ads.observe(text) && Ads.hide()) return true

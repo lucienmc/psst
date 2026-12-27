@@ -17,6 +17,7 @@ import dev.psst.chat.Speakers
 import dev.psst.compat.Game
 import dev.psst.compat.PsstSettings
 import dev.psst.script.Scripts
+import dev.psst.server.PackPrompts
 import dev.psst.server.PackRules
 import dev.psst.server.Packs
 import dev.psst.server.VanillaProfile
@@ -104,6 +105,7 @@ object Psst : ClientModInitializer {
         ChatFilters.reload(c, packs)
         ActionBarLines.reload(c, packs)
         Replacements.reload(c, packs)
+        PackPrompts.reload(packs)
         DmTabs.reload()
     }
 
