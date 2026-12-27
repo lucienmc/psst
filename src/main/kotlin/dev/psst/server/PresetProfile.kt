@@ -4,13 +4,12 @@ import dev.psst.Psst
 import dev.psst.api.ServerProfile
 import dev.psst.chat.ChatLine
 import dev.psst.chat.Players
-import java.nio.file.Path
 
 /**
- * A [ServerProfile] read from a file: what [preset] says, and nothing more. [name] is its file's, [file] where it
- * was read, [from] the mod that ships it, or null for the player's own.
+ * A [ServerProfile] read from a file: what [preset] says, and nothing more. [pack] is what it came in; none for one
+ * being tried out.
  */
-class PresetProfile(val preset: ServerPreset, val name: String = preset.name, val file: Path? = null, val from: String? = null) : ServerProfile {
+class PresetProfile(val preset: ServerPreset, val pack: Pack? = null) : ServerProfile {
     private val sent = compile(preset.chat.sent)
     private val dm = compile(preset.chat.dm)
     private val line = compile(preset.chat.line)

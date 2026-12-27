@@ -1,8 +1,4 @@
 {
-  "name": "skyblock.net",
-  "addresses": [
-    "skyblock.net"
-  ],
   "chat": {
     "sent": "^\\[me -> (?:\\[[^\\]]*\\] )*(?<name>\\.?\\w+)(?:@[\\w-]+)?\\] (?<message>.*)$",
     "dm": "^\\[(?<rank>(?:\\[[^\\]]*\\] )*)(?<name>\\.?\\w+)(?:@[\\w-]+)? -> me\\] (?<message>.*)$",

@@ -17,7 +17,7 @@ import dev.psst.chat.Speakers
 import dev.psst.compat.Game
 import dev.psst.compat.PsstSettings
 import dev.psst.script.Scripts
-import dev.psst.server.Presets
+import dev.psst.server.Packs
 import dev.psst.server.VanillaProfile
 import dev.psst.ui.ChatApp
 import dev.psst.ui.ChatFrame
@@ -41,7 +41,7 @@ import java.nio.file.Path
 
 /**
  * Psst: the chat as a chat app. Tabs for DMs and channels, filters, spam, history, alerts, nicknames and notes,
- * the members list. Works on any server with vanilla's chat; a server's own is a preset file ([Presets]), or a
+ * the members list. Works on any server with vanilla's chat; a server's own is a pack ([Packs]), or a
  * [ServerProfile] a plugin registers. Plugins add channels, menu items and listeners through [dev.psst.api.PsstApi].
  */
 object Psst : ClientModInitializer {
@@ -61,14 +61,14 @@ object Psst : ClientModInitializer {
 
     // ---- the server and its chat
 
-    /** The chat of the server we are on: a preset's ([Presets]), a plugin's, else vanilla's. */
+    /** The chat of the server we are on: a pack's ([Packs]), a plugin's, else vanilla's. */
     fun profile(): ServerProfile {
         val address = Minecraft.getInstance().currentServer?.ip?.lowercase() ?: return VanillaProfile
-        return Presets.all.firstOrNull { it.matches(address) } ?: Plugins.profile(address) ?: VanillaProfile
+        return Packs.profiles.firstOrNull { it.matches(address) } ?: Plugins.profile(address) ?: VanillaProfile
     }
 
     /** The settings' defaults, which reset puts back: the server presets' channels and filters. */
-    fun defaults(): PsstConfig = Presets.defaults()
+    fun defaults(): PsstConfig = Packs.defaults()
 
     /** Psst's settings, a screen of its own whatever other mods are there: from the chat's gear, Mod Menu, /psst. */
     fun settings(parent: Screen?): Screen = PsstSettings.create(parent)
@@ -107,11 +107,11 @@ object Psst : ClientModInitializer {
     }
 
     override fun onInitializeClient() {
-        // the mods' presets are all there at this point: their jars are, whatever order mods start in
-        Presets.load()
+        // the mods' packs are all there at this point: their jars are, whatever order mods start in
+        Packs.load()
         reload()
         // a first start, with nothing to take over: the presets' filters
-        if (config.created && Presets.hasDefaults()) {
+        if (config.created && Packs.all.any { it.preset?.defaults != null }) {
             val d = defaults()
             config.chatFilters = d.chatFilters
             config.save()
@@ -127,10 +127,10 @@ object Psst : ClientModInitializer {
                     1
                 }.then(
                     ClientCommandManager.literal("reload").executes {
-                        Presets.load()
+                        Packs.load()
                         reload()
                         Scripts.reload()
-                        it.source.sendFeedback(Component.literal(PREFIX + "Presets and scripts read again: " + Scripts.errors.size + " scripts failed"))
+                        it.source.sendFeedback(Component.literal(PREFIX + "Packs and scripts read again: " + Scripts.errors.size + " scripts failed"))
                         1
                     },
                 ),
@@ -160,7 +160,7 @@ object Psst : ClientModInitializer {
             Players.tick(mc)
             // the preset we are on finds which of its network's servers we are on
             val here = profile()
-            for (p in Presets.all) p.lists?.tick(mc, p === here && mc.level != null)
+            for (p in Packs.profiles) p.lists?.tick(mc, p === here && mc.level != null)
             ChatHistory.tick(System.currentTimeMillis())
             Speakers.tick(System.currentTimeMillis())
         }

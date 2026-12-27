@@ -5,14 +5,14 @@ import com.google.gson.GsonBuilder
 import dev.psst.PsstConfig
 
 /**
- * A server's chat as a file: everything Psst needs to know about one server, read from JSON. A mod ships its own
- * as `psst/servers/<name>.json`; a player's own in `config/psst/servers/` take over one of the same name.
+ * A server's chat as a file: everything Psst needs to know about one server, read from JSON. The `server.json` of a
+ * [Pack], which names it and says which addresses it is for.
  */
 class ServerPreset(
-    /** What it is called where it is shown. */
-    var name: String = "",
-    /** Parts of the address it is for ("skyblock.net"), any of them, lowercased. */
-    var addresses: List<String> = emptyList(),
+    /** What it is called where it is shown: the pack's name, not in the file. */
+    @Transient var name: String = "",
+    /** Parts of the address it is for, any of them: the pack's, not in the file. */
+    @Transient var addresses: List<String> = emptyList(),
     var chat: Chat = Chat(),
     var commands: Commands = Commands(),
     /** A player's line that is the server's after all: [fromStrangers] on its message, from no one ever in the player list. */

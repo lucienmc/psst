@@ -1,9 +1,4 @@
 {
-  "name": "Example Network",
-  "addresses": [
-    "play.example.net",
-    "example.net"
-  ],
   "chat": {
     "sent": "^\\[me -> (?<name>\\w+)\\] (?<message>.*)$",
     "dm": "^\\[(?<name>\\w+) -> me\\] (?<message>.*)$",

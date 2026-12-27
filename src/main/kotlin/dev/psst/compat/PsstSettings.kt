@@ -25,7 +25,7 @@ import dev.psst.chat.Replacements
 import dev.psst.chat.Storage
 import dev.psst.script.Scripts
 import dev.psst.server.PresetProfile
-import dev.psst.server.Presets
+import dev.psst.server.Packs
 import dev.psst.ui.ChannelColors
 import dev.psst.ui.ChannelIcon
 import dev.psst.ui.ChatApp
@@ -504,33 +504,33 @@ object PsstSettings {
                     val here = Psst.profile() as? PresetProfile
                     val text = when {
                         Minecraft.getInstance().currentServer == null -> "Not on a server"
-                        here == null -> "No preset for this server: the game's own chat format"
-                        else -> "${here.preset.name.ifBlank { here.name }}, " + (here.from?.let { "from $it" } ?: "your own")
+                        here == null -> "No pack for this server: the game's own chat format"
+                        else -> "${here.preset.name}, " + (here.pack?.from?.let { "from $it" } ?: "your own")
                     }
                     g.drawString(font, text, x, y + 2, if (here != null) Theme.TEXT else Theme.MUTED, false)
                 })
             }
-            section("Presets") {
-                for (p in Presets.all) {
-                    val title = p.preset.name.ifBlank { p.name }
-                    val where = p.preset.addresses.joinToString().ifBlank { "no address" }
-                    if (p.from == null) {
-                        action(title, "Open", { p.file?.let(::open) }) { description = "Yours · $where" }
+            section("Packs") {
+                for (p in Packs.all) {
+                    val where = p.manifest.addresses.joinToString().ifBlank { "no address" }
+                    val from = p.from
+                    if (from == null) {
+                        action(p.name, "Open", { open(p.path) }) { description = "Yours · $where" }
                     } else {
-                        action(title, "Edit a copy", { Presets.copyToEdit(p)?.let(::open) }) {
-                            description = "From ${p.from} · $where. A copy in your folder takes its place, once read again"
+                        action(p.name, "Edit a copy", { Packs.copyToEdit(p)?.let(::open) }) {
+                            description = "From $from · $where. A copy in your folder takes its place, once read again"
                         }
                     }
                 }
-                action("Your presets", "Open folder", {
-                    runCatching { Files.createDirectories(Presets.userDir) }
-                    open(Presets.userDir)
+                action("Your packs", "Open folder", {
+                    runCatching { Files.createDirectories(Packs.userDir) }
+                    open(Packs.userDir)
                 }) {
-                    description = "config/psst/servers: a server's chat as a JSON file, chat formats, commands, channels, filters"
-                    keywords = listOf("json", "preset", "folder")
+                    description = "config/psst/packs: a folder or zip per server, with its chat formats, commands, channels, filters and scripts"
+                    keywords = listOf("json", "preset", "pack", "folder")
                 }
                 action("Read them again", "Reload", {
-                    Presets.load()
+                    Packs.load()
                     Psst.reload()
                 }) {
                     description = "After editing one: the chat reads its lines with the new formats at once"

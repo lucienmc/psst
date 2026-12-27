@@ -9,8 +9,7 @@ import dev.psst.chat.ChatAccess
 import dev.psst.compat.Game
 import dev.psst.server.PresetMaker
 import dev.psst.server.PresetProfile
-import dev.psst.server.Presets
-import dev.psst.server.ServerPreset
+import dev.psst.server.Packs
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphics
@@ -21,7 +20,7 @@ import net.minecraft.network.chat.Component
 
 /**
  * "Teach Psst this server's chat", from a line clicked in the chat: who sent it and what they said, started from a
- * guess, with how the chat's lines read by the result. Saved as a preset of the player's own for this server's address.
+ * guess, with how the chat's lines read by the result. Saved as a pack of the player's own for this server's address.
  */
 class PresetScreen(private val parent: Screen, line: Component) : PaneScreen(Component.literal("This server's chat")) {
     private val text = ChatFormatting.stripFormatting(line.string) ?: ""
@@ -71,11 +70,11 @@ class PresetScreen(private val parent: Screen, line: Component) : PaneScreen(Com
 
     private fun save() {
         val preset = PresetMaker.preset(address!!.value, listOf(address!!.value.lowercase()), text, sender!!.value, message!!.value) ?: return
-        val file = Presets.save(preset, address!!.value)
+        val file = Packs.save(preset, address!!.value)
         onClose()
         Game.show(
             Component.literal(
-                if (file != null) "[Psst] Saved ${file.fileName}: ${ServerPreset.read(ServerPreset.write(preset)).addresses.joinToString()}. Edit it there for more"
+                if (file != null) "[Psst] Saved the pack ${file.fileName}: ${preset.addresses.joinToString()}. Edit it in config/psst/packs for more"
                 else "[Psst] Could not save the preset, see the log",
             ).withStyle(ChatFormatting.GRAY),
         )

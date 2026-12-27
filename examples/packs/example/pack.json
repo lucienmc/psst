@@ -1,0 +1,10 @@
+{
+  "id": "example",
+  "name": "Example Network",
+  "format": 1,
+  "version": "1",
+  "addresses": [
+    "play.example.net",
+    "example.net"
+  ]
+}
