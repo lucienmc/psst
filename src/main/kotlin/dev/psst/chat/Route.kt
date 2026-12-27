@@ -9,7 +9,7 @@ class Route<C>(
     val ad: Boolean,
     /** A player's, not the server's own. */
     val player: Boolean,
-    /** Another mod's or a script's channels that own it. */
+    /** Channels that keep their lines apart and own it: a mod's, a script's, or one set so. */
     val owners: List<C> = emptyList(),
     /** Whether it is theirs only: out of everything else, unless every owner takes it for news. */
     val theirs: Boolean = false,
@@ -22,7 +22,7 @@ class Route<C>(
     fun inOwner(channel: C) = channel in owners
 
     /** In a channel of the config's or the pack's. */
-    fun inChannel(channel: C) = !theirs && !ad && channel in matches
+    fun inChannel(channel: C) = !ad && (channel in owners || !theirs && channel in matches)
 
     /** In # Server: the server's own lines. */
     val inServer get() = !theirs && !player

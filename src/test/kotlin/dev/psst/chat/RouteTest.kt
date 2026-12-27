@@ -66,4 +66,12 @@ class RouteTest {
         assertTrue(route.inChannel("Arena"))
         assertTrue(route.inGlobal(serverOn = false, reply = false))
     }
+
+    @Test
+    fun aChannelKeptApartHasItsLinesAlone() {
+        val route = Route(ad = false, player = false, owners = listOf("Arena"), theirs = true)
+        assertTrue(route.inChannel("Arena"))
+        assertFalse(route.inGame)
+        assertFalse(route.inGlobal(serverOn = false, reply = false))
+    }
 }

@@ -48,6 +48,17 @@
       "pattern": "^\\[L\\] ",
       "switch": "local",
       "servers": "skyblock, economy"
+    },
+    {
+      "name": "Arena",
+      "short": "A",
+      "pattern": "^\\[(MobArena|Arbiter|Whisper|MA|Cataclysm|Arena|sb)\\] ",
+      "news": "^\\[[^\\]]+\\] (☠ Boss down|Run over)",
+      "apart": true,
+      "whenSeen": true,
+      "prefix": "/mobarenachat",
+      "color": "red",
+      "badge": false
     }
   ],
   "filters": [

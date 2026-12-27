@@ -219,8 +219,12 @@ class PsstConfig {
         var address: String = "",
         /** A regex on its own lines that are in Global too (an event's results); empty for none. */
         var news: String = "",
+        /** Its lines are out of everything else, the compact chat and the game's too, but for [news]. */
+        var apart: Boolean = false,
+        /** Not there until a line of its has come since joining. */
+        var whenSeen: Boolean = false,
     ) {
-        fun copy() = ChatTab(name, short, enabled, pattern, switch, badge, servers, color, icon, prefix, address, news)
+        fun copy() = ChatTab(name, short, enabled, pattern, switch, badge, servers, color, icon, prefix, address, news, apart, whenSeen)
 
         fun serverList(): List<String> = servers.split(',').map { it.trim().lowercase() }.filter { it.isNotEmpty() }
     }

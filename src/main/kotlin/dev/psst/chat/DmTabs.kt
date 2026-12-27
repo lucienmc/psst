@@ -85,7 +85,18 @@ object DmTabs {
         ?.also { made[spec] = it }
 
     /** The channels of the player and the preset there on the server we are on. */
-    fun here(): List<Tab> = specs().filterNot(::isGlobal).mapNotNull(::tabOf)
+    fun here(): List<Tab> = specs().filterNot(::isGlobal).filter { !it.whenSeen || it.name in seen }.mapNotNull(::tabOf)
+
+    /** The channels shown only once a line of theirs came ([PsstConfig.ChatTab.whenSeen]) that have had one. */
+    private val seen = HashSet<String>()
+
+    /** A first line of such a channel's brings it in. */
+    private fun see(text: String) {
+        val come = specs().filter { s -> s.whenSeen && s.name !in seen && tabOf(s)?.regex?.containsMatchIn(text) == true }
+        if (come.isEmpty()) return
+        come.forEach { seen += it.name }
+        channelsChanged()
+    }
 
     /** Where a channel made or changed now is for: the preset's address for this server, else the server's own. */
     fun scope(): String {
@@ -132,13 +143,13 @@ object DmTabs {
 
     /** Where a line that is no DM goes, formatting stripped, see [Route]; [player] as [ServerSenders] tells it. */
     private fun route(text: String, player: Boolean = isPlayer(text)): Route<Tab> {
-        val owners = channelTabs().filter { val c = it.channel!!; c.shown() && c.owns(text) }
-        val matches = here().filter { it.regex!!.containsMatchIn(text) }
+        val mods = channelTabs().filter { val c = it.channel!!; c.shown() && c.owns(text) }
+        val (apart, matches) = here().filter { it.regex!!.containsMatchIn(text) }.partition { it.custom!!.apart }
         return Route(
             ad = Ads.isAd(text),
             player = player,
-            owners = owners,
-            theirs = owners.any { !it.channel!!.news(text) },
+            owners = mods + apart,
+            theirs = mods.any { !it.channel!!.news(text) } || apart.any { !isNews(it, text) },
             matches = matches,
             elsewhere = matches.any { !isNews(it, text) },
         )
@@ -324,9 +335,10 @@ object DmTabs {
 
     /** A line that is no DM, counted unread where it went and isn't seen. */
     private fun count(text: String) {
+        see(text)
         val counted = route(text).counted(serverOn())
         fun unseen(tab: Tab) = !(tab === selected && isChatOpen)
-        for (tab in counted.owners) if (unseen(tab)) tab.unread++
+        for (tab in counted.owners) if (unseen(tab) && !(tab.isCustom && isOwn(tab, text))) tab.unread++
         if (counted.spam && Ads.channel() && unseen(ads)) ads.unread++
         if (counted.server && unseen(server)) server.unread++
         for (tab in counted.channels) if (unseen(tab) && !isOwn(tab, text)) tab.unread++
@@ -416,6 +428,7 @@ object DmTabs {
         carried.clear()
         ads.unread = 0
         server.unread = 0
+        seen.clear()
         // those of the server left, too
         channelTabs.values.forEach { it.unread = 0 }
         if (isChatOpen) refresh()

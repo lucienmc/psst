@@ -95,7 +95,7 @@ class SkyblockProfileTest {
 
     @Test
     fun channelsOnlyWhereTheServerHasThem() {
-        fun sends(server: String?) = ChannelScope.pick(emptyList(), Skyblock.preset.channels, "skyblock.net", server).map { it.name to it.switch }
+        fun sends(server: String?) = ChannelScope.pick(emptyList(), Skyblock.preset.channels, "skyblock.net", server).filter { it.switch.isNotBlank() }.map { it.name to it.switch }
         assertEquals(listOf("Global" to "global", "Local" to "local"), sends("economy"))
         assertEquals(listOf("Global" to "global", "Local" to "local"), sends("skyblock"))
         assertEquals(emptyList<Pair<String, String>>(), sends("mobarena"))
@@ -111,5 +111,18 @@ class SkyblockProfileTest {
         assertEquals(PromptTracker.Line.Follow, tracker.read("To deny this request, type /tpdeny.", 10_100))
         assertEquals(60_000L, (tracker.read("This request will timeout after 60 seconds.", 10_100) as PromptTracker.Line.Timed).ms)
         assertEquals(PromptTracker.Line.Done, tracker.read("Teleport request accepted.", 12_000))
+    }
+
+    @Test
+    fun theArenasLinesAreInItsChannel() {
+        val arena = Skyblock.preset.channels.single { it.name == "Arena" }
+        val lines = Regex(arena.pattern)
+        assertEquals(chat("Scaffus", "def", false, "[MA]"), Skyblock.profile.parse("[MA] Scaffus: def"))
+        for (line in listOf("[MA] Scaffus: def", "[Cataclysm] Wave #12! [SPECIAL]", "[MobArena] You are safe!", "[Arbiter] So it begins")) {
+            assertTrue(lines.containsMatchIn(line), line)
+        }
+        for (line in listOf("[Elite] Eatbann: .ping", "[Vote] Scaffus voted", "[Skyblock] Set global preference")) assertFalse(lines.containsMatchIn(line), line)
+        assertTrue(Regex(arena.news).containsMatchIn("[Cataclysm] Run over: wave 40"))
+        assertTrue(arena.apart && arena.whenSeen)
     }
 }

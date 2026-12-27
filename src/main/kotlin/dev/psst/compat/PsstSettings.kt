@@ -415,7 +415,7 @@ object PsstSettings {
                     title = { it.name }
                     enabled = ChatTab::enabled
                     noun = "channel"
-                    key = { listOf(it.name, it.short, it.enabled, it.pattern, it.switch, it.badge, it.servers, it.color, it.icon, it.prefix, it.address, it.news) }
+                    key = { listOf(it.name, it.short, it.enabled, it.pattern, it.switch, it.badge, it.servers, it.color, it.icon, it.prefix, it.address, it.news, it.apart, it.whenSeen) }
                     copy = { it.copy() }
                 }) {
                     text("Name", ChatTab::name) { cleaner = { it.trim() } }
