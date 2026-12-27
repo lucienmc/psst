@@ -1,17 +1,15 @@
 package dev.psst.server
 
-import com.google.gson.Gson
-import com.google.gson.GsonBuilder
 import dev.psst.PsstConfig
 
 /**
- * A server's chat as a file: everything Psst needs to know about one server, read from JSON. The `server.json` of a
- * [Pack], which names it and says which addresses it is for.
+ * A server's chat: everything Psst needs to know about one server, as a [Pack]'s `pack.js` declares it
+ * (`psst.chat`, `psst.channel`, ...). The pack names it and says which addresses it is for.
  */
 class ServerPreset(
-    /** What it is called where it is shown: the pack's name, not in the file. */
+    /** What it is called where it is shown: the pack's name, not declared with the rest. */
     @Transient var name: String = "",
-    /** Parts of the address it is for, any of them: the pack's, not in the file. */
+    /** Parts of the address it is for, any of them: the pack's, not declared with the rest. */
     @Transient var addresses: List<String> = emptyList(),
     var chat: Chat = Chat(),
     var commands: Commands = Commands(),
@@ -96,14 +94,4 @@ class ServerPreset(
         /** Its publishing time in seconds, so a list from before a server switch is not believed. */
         var updated: String? = null,
     )
-
-    companion object {
-        private val GSON = Gson()
-        private val PRETTY = GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create()
-
-        fun read(json: String): ServerPreset = GSON.fromJson(json, ServerPreset::class.java)
-
-        /** The preset as the JSON a file holds, for one made in game. */
-        fun write(preset: ServerPreset): String = PRETTY.toJson(preset)
-    }
 }

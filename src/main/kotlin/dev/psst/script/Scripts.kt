@@ -15,6 +15,7 @@ import dev.psst.api.PsstApi
 import dev.psst.api.Scope
 import dev.psst.chat.Prompts
 import dev.psst.compat.Game
+import dev.psst.server.Pack
 import dev.psst.server.Packs
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.ChatFormatting
@@ -215,6 +216,7 @@ object Scripts {
             }
             null
         }
+        if (l.file.substringAfter('/', "") != "") declarations(l, ::define)
         define("notify") { a ->
             if (l.where.covers(Packs.address()) && need("notify")) {
                 Game.show(
@@ -234,6 +236,8 @@ object Scripts {
         fun menuItem(a: Array<Any?>, items: (String, Function) -> Unit) {
             val label = a.getOrNull(0)?.let(Context::toString)
             val f = a.getOrNull(1) as? Function
+            // one declared ({label, command}) was read with its pack
+            if (a.size == 1 && l.file.endsWith("/${Pack.MAIN}")) return
             if (label == null || f == null) fail(l.file, "a menu item needs a label and a function") else items(label, f)
         }
         define("playerMenu") { a ->
@@ -328,7 +332,7 @@ object Scripts {
 
     /** A pattern from a string, or a null (logged by the caller's own message) when it is none. */
     private fun regex(v: Any?): Pattern? {
-        val source = v?.takeIf { it !is Undefined }?.let(Context::toString)?.takeIf { it.isNotBlank() } ?: return null
+        val source = plain(v)?.toString()?.takeIf { it.isNotBlank() } ?: return null
         return runCatching { Pattern.compile(source) }.getOrNull()
     }
 
@@ -338,6 +342,20 @@ object Scripts {
         override fun news(text: String) = news?.matcher(text)?.find() == true
         override fun shown() = true
         override fun prefix(): String? = prefix
+    }
+
+    /**
+     * The calls a pack's `pack.js` declares with ([dev.psst.server.PackScript]): read with the pack, so running it
+     * passes over them. In its `scripts/` they would do nothing, which is said.
+     */
+    private fun declarations(l: Loaded, define: (String, (Array<Any?>) -> Any?) -> Unit) {
+        val main = l.file.endsWith("/${Pack.MAIN}")
+        for (call in listOf("pack", "chat", "commands", "serverLines", "servers", "channel", "filter", "replace", "actionBar", "request")) {
+            define(call) { _ ->
+                if (!main) fail(l.file, "psst.$call is declared in ${Pack.MAIN}")
+                null
+            }
+        }
     }
 
     // ---- what a script is told

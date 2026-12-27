@@ -545,7 +545,7 @@ object PsstSettings {
                     runCatching { Files.createDirectories(Packs.userDir) }
                     open(Packs.userDir)
                 }) {
-                    description = "config/psst/packs: a folder or zip per pack, for a server or for all, with its chat formats, commands, channels, filters and scripts"
+                    description = "config/psst/packs: a folder or zip per pack, for a server or for all, each a pack.js that declares chat formats, commands, channels, filters and more"
                     keywords = listOf("json", "preset", "pack", "folder")
                 }
                 action("Read them again", "Reload", { Psst.reread() }) {

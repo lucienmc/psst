@@ -12,8 +12,11 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 class PackTest {
-    private val manifest = """{"id":"ex","name":"Example","format":1,"addresses":["Example.net"]}"""
-    private val files = mapOf("pack.json" to manifest, "server.json" to """{"actionBar":["gg = good game"]}""", "scripts/a.js" to "psst.log('a')")
+    private val main = """
+        psst.pack({id: 'ex', name: 'Example', addresses: ['Example.net']});
+        psst.actionBar(String.raw`^\[tip\] `);
+    """.trimIndent()
+    private val files = mapOf("pack.js" to main, "scripts/a.js" to "psst.log('a')")
 
     private fun folder(dir: Path, files: Map<String, String> = this.files): Path {
         for ((name, text) in files) dir.resolve(name).also { Files.createDirectories(it.parent) }.let { Files.writeString(it, text) }
@@ -35,7 +38,7 @@ class PackTest {
         val pack = Pack.read(folder(dir))
         assertEquals("Example", pack.name)
         assertEquals("Example", pack.preset!!.name)
-        assertEquals(listOf("gg = good game"), pack.preset!!.actionBar)
+        assertEquals(listOf("^\\[tip\\] "), pack.preset!!.actionBar)
         assertEquals(setOf("a.js"), pack.scripts.keys)
         assertTrue(pack.matches("play.example.net"))
     }
@@ -60,7 +63,7 @@ class PackTest {
 
     @Test
     fun refusesAnotherFormat(@TempDir dir: Path) {
-        folder(dir, mapOf("pack.json" to """{"id":"ex","format":2}"""))
+        folder(dir, mapOf("pack.js" to "psst.pack({id: 'ex', format: 2})"))
         assertThrows(IllegalArgumentException::class.java) { Pack.read(dir) }
     }
 
@@ -75,7 +78,7 @@ class PackTest {
 
     @Test
     fun saysWhatItSends(@TempDir dir: Path) {
-        folder(dir, files + ("server.json" to """{"channels":[{"name":"Local","switch":"local"}]}"""))
+        folder(dir, files + ("pack.js" to "$main\npsst.channel({name: 'Local', switch: 'local'});"))
         val summary = Consent.summary(Pack.read(dir))
         assertTrue("Sends /local when you open #Local" in summary, summary.toString())
         assertTrue("Runs the script a.js" in summary)
@@ -88,10 +91,33 @@ class PackTest {
     }
 
     @Test
-    fun aCopyOfAModsPackAsksNoPermissions() {
-        val copy = Packs.withoutPermissions(Pack.Manifest(id = "a", addresses = listOf("a.net"), permissions = listOf("send", "notify")))
-        assertEquals(emptyList<String>(), copy.permissions)
-        assertEquals(listOf("a.net"), copy.addresses)
+    fun declaresItsServersChat(@TempDir dir: Path) {
+        val pack = Pack.read(
+            folder(
+                dir,
+                mapOf(
+                    "pack.js" to """
+                        psst.pack({addresses: ['a.net']});
+                        psst.chat({line: /^(\w+): /i});
+                        psst.playerMenu({label: 'Visit', command: 'visit {name}'});
+                        psst.request({title: 'Trade', seconds: 30, buttons: [{label: 'Yes', command: 'trade yes', primary: true}]});
+                    """.trimIndent(),
+                ),
+            ),
+        )
+        assertEquals(dir.fileName.toString(), pack.id)
+        assertEquals("(?i)^(\\w+): ", pack.preset!!.chat.line)
+        assertEquals("visit {name}", pack.preset!!.menus!!.player.single().command)
+        assertEquals(30, pack.preset!!.prompts.single().seconds)
+        // declaring only: nothing of it is run
+        assertEquals(emptySet<String>(), pack.scripts.keys)
+    }
+
+    @Test
+    fun runsAPackThatDoesMoreThanDeclare(@TempDir dir: Path) {
+        val pack = Pack.read(folder(dir, mapOf("pack.js" to "psst.pack({addresses: ['a.net']}); psst.onDm((from, text) => psst.send('/r hi'));")))
+        assertEquals(setOf("pack.js"), pack.scripts.keys)
+        assertTrue("Runs the script pack.js" in Consent.summary(pack))
     }
 
     @Test

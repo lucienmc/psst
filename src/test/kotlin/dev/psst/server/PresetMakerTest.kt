@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test
 class PresetMakerTest {
     private fun profile(line: String, name: String, message: String): PresetProfile {
         val preset = PresetMaker.preset("test", listOf("example.net"), line, name, message)!!
-        return PresetProfile(ServerPreset.read(ServerPreset.write(preset)))
+        return PresetProfile(preset)
     }
 
     @Test

@@ -55,7 +55,7 @@ The packs' zips are only on the GitHub Release. Modrinth needs the repository's 
 
 ## Rules
 
-- **Psst knows no server.** A server is a pack, never code: `pack.json`, `server.json` and `scripts/`, in
+- **Psst knows no server.** A server is a pack, never Psst's code: `pack.js` and `scripts/`, in
   `config/psst/packs/` or a mod's `psst/packs/<id>/` (a player's own takes a mod's place by id). Something a server
   needs that a pack can't say yet becomes a generic option of `ServerPreset` (examples: `commands.switchRefused`,
   `prompts`, a channel's `apart`), not an `if` for that server and not its text in a regex here. skyblock.net's is
@@ -96,7 +96,7 @@ The packs' zips are only on the GitHub Release. Modrinth needs the repository's 
 |---|---|
 | `Psst.kt` | Entry point. `profile()` picks the server's profile by address: a pack's, a plugin's, else `VanillaProfile`. `reread()` reads packs and scripts again. |
 | `PsstConfig.kt` | `config/psst.json`. Data goes in `<game dir>/psst/`, per account in `psst/<uuid>/`. |
-| `server/` | Packs: `Pack` (a folder or zip, read whole), `Packs` (loading, which are on, saving), `Consent` (what one of yours must be accepted for), `ServerPreset` (`server.json`'s shape, documented field by field), `PresetProfile` (it as a `ServerProfile`), `PackRules` (its menu items), `PromptTracker`/`PackPrompts` (its prompts), `PlayerLists` (which of a network's servers we are on). Where no pack knows the server: `VanillaProfile`, `GenericChat`, and `PresetMaker` (a pack from a real line, what `ui/PresetScreen` writes). |
+| `server/` | Packs: `Pack` (a folder or zip, read whole), `Packs` (loading, which are on, saving), `Consent` (what one of yours must be accepted for), `ServerPreset` (what a `pack.js` declares of a server, documented field by field), `PackScript` (`pack.js` run to hear it), `PresetProfile` (it as a `ServerProfile`), `PackRules` (its menu items), `PromptTracker`/`PackPrompts` (its prompts), `PlayerLists` (which of a network's servers we are on). Where no pack knows the server: `VanillaProfile`, `GenericChat`, and `PresetMaker` (a pack from a real line, what `ui/PresetScreen` writes). |
 | `api/` | The plugin API: `PsstApi`, `PsstPlugin` (found by the `psst` entrypoint of a mod), `ChatLine`, `Prompt`, `MenuItem`, `LineEvent`, `Scope`, `Registration`, and the two extension classes, `ServerProfile` and `Channel`. Public, no game, loader, Pane or internal types. `Plugins` implements it, one `Registry` a kind, each entry with its owner and scope. |
 | `script/` | Scripts: `.js` files of `config/psst/scripts/` and of the packs, on Rhino with no Java visible and a time limit per call (`Sandbox`). `Scripts` gives them a `psst` object registering through the API (`script:<file>`), with `Timers` and `ScriptStore`; what sends or shows something is allowed per script (`config/psst/scripts.json`, or by accepting the pack). |
 | `chat/` | Logic, little drawing. `DmTabs` (tabs, channels, unread, what typed text is sent as), `Route` (where a line goes), `ChannelScope` (which channels there are here), `ChatLine` (a parsed line), filters (`ChatFilters`, `FilterSuggest`, `ActionBarLines`, `Ads`, `ServerSenders`), memory, per server (`History`/`HistoryStore` SQLite, `ChatHistory`, `Players`, `Profiles`, `PacketSenders`: who a chat packet says sent a line), `Translate` (DeepL), `Links` (addresses found in messages, made to open), `LinkPreviews` (a page's title, off by default), `DmAlerts`, `Prompts`, `Replacements`, `ChatKeys`. |

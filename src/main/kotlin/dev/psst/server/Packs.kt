@@ -22,7 +22,7 @@ object Packs {
     var pending: List<Pack> = emptyList()
         private set
 
-    /** The server chats of those with a server.json, in the same order. */
+    /** The server chats of those that declare a server's chat, in the same order. */
     var profiles: List<PresetProfile> = emptyList()
         private set
 
@@ -82,29 +82,19 @@ object Packs {
     fun address(): String? = Minecraft.getInstance().currentServer?.ip?.lowercase()
 
     /**
-     * A mod's pack copied into the player's folder, to edit there: the copy takes its place once read again.
-     * The copy's folder; an existing one is kept as it is.
+     * A mod's pack copied into the player's folder, to edit there: once accepted, as any of the player's, the copy
+     * takes its place. The copy's folder; an existing one is kept as it is.
      */
     fun copyToEdit(p: Pack): Path? = runCatching {
         val to = userDir.resolve(safe(p.id))
         if (!Files.exists(to)) {
             Files.createDirectories(to.resolve(Pack.SCRIPTS))
-            Files.writeString(to.resolve(Pack.MANIFEST), Pack.write(withoutPermissions(p.manifest)))
-            // from the files themselves, so what the preset's class doesn't know of is kept
-            val server = p.path.resolve(Pack.SERVER)
-            if (Files.exists(server)) Files.copy(server, to.resolve(Pack.SERVER))
-            for ((name, source) in p.scripts) Files.writeString(to.resolve(Pack.SCRIPTS).resolve(name), source)
-            // the mod's as it was, which was on
-            accept(Pack.read(to))
+            // the files themselves: a mod's jar isn't open to edit
+            Files.writeString(to.resolve(Pack.MAIN), p.source)
+            for ((name, source) in p.scripts) if (name != Pack.MAIN) Files.writeString(to.resolve(Pack.SCRIPTS).resolve(name), source)
         }
         to
     }.onFailure { Psst.LOG.warn("Could not copy the pack {}: {}", p.id, it.toString()) }.getOrNull()
-
-    /**
-     * A mod's manifest for its copy. A mod's scripts are allowed to send and notify by hand, while accepting a pack
-     * of yours grants what it asks: a copy asks nothing, so it keeps only what you had allowed.
-     */
-    fun withoutPermissions(m: Pack.Manifest): Pack.Manifest = Pack.Manifest(m.id, m.name, m.format, m.version, m.addresses, emptyList())
 
     /**
      * A preset made in game, saved as a pack of the player's own under [name] (made safe as a folder's; a taken one
@@ -117,8 +107,8 @@ object Packs {
         var n = 2
         while (Files.exists(userDir.resolve(id)) || all.any { it.id == id }) id = "$base-${n++}"
         val folder = Files.createDirectories(userDir.resolve(id))
-        Files.writeString(folder.resolve(Pack.MANIFEST), Pack.write(Pack.Manifest(id = id, name = preset.name, addresses = preset.addresses)))
-        Files.writeString(folder.resolve(Pack.SERVER), ServerPreset.write(preset))
+        val manifest = Pack.Manifest(id = id, name = preset.name, addresses = preset.addresses)
+        Files.writeString(folder.resolve(Pack.MAIN), Pack.source(manifest, preset.chat))
         // made here, by you
         accept(Pack.read(folder))
         load()

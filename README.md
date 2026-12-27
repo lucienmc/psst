@@ -25,9 +25,14 @@ Psst reads common chat formats. For everything else about a server there is its 
 
 ```
 skyblock.net/
-  pack.json     id, name, addresses, what its scripts may do
-  server.json   chat formats, commands, channels, filters, menus, prompts
-  scripts/      .js files, on the pack's addresses only
+  pack.js       who it is, and its server's chat: formats, channels, filters, menus, requests
+  scripts/      more .js files, if you like
+```
+
+```js
+psst.pack({ name: "Example", addresses: ["example.net"] });
+psst.channel({ name: "Trade", pattern: /^\[Trade\] /, prefix: "/trade" });
+psst.filter({ name: "Votes", pattern: /^\[Vote\] / });
 ```
 
 A pack whose address is `"*"` is for every server: filters, menus, prompts and scripts of your own. A new or

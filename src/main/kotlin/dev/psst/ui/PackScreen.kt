@@ -67,9 +67,8 @@ class PackScreen(private val parent: Screen?, private val pack: Pack) : PaneScre
     /** What is shown: a line each, the files' under their names. */
     private fun text(): List<String> {
         if (!files) return Consent.summary(pack)
-        val shown = listOf(Pack.MANIFEST to Pack.write(pack.manifest)) +
-            listOfNotNull(pack.server?.let { Pack.SERVER to it }) +
-            pack.scripts.map { (name, source) -> "${Pack.SCRIPTS}/$name" to source }
+        val shown = listOf(Pack.MAIN to pack.source) +
+            pack.scripts.filterKeys { it != Pack.MAIN }.map { (name, source) -> "${Pack.SCRIPTS}/$name" to source }
         return shown.flatMap { (name, source) -> listOf("== $name ==") + source.replace("\t", "  ").lines() + "" }
     }
 

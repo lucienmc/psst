@@ -1,7 +1,6 @@
 package dev.psst.server
 
 import com.google.gson.Gson
-import com.google.gson.GsonBuilder
 import dev.psst.api.Scope
 import java.nio.file.FileSystems
 import java.nio.file.Files
@@ -9,27 +8,27 @@ import java.nio.file.Path
 import java.security.MessageDigest
 
 /**
- * Everything about one server, to drop in: a folder, or a zip of it, with `pack.json` (the [Manifest]),
- * `server.json` (a [ServerPreset]) and `scripts/` (`.js` files). Read whole, so nothing of it stays open.
+ * Everything about one server, to drop in: a folder, or a zip of it, with `pack.js`, which declares it ([PackScript]),
+ * and maybe more `.js` files in `scripts/`. Read whole, so nothing of it stays open.
  */
 class Pack(
     val manifest: Manifest,
-    /** Its server.json, named and addressed by the manifest; null for a pack of scripts alone. */
+    /** What it declares of its server, named and addressed by the manifest; null when nothing. */
     val preset: ServerPreset?,
-    /** Its scripts' sources, by file name. */
+    /** The sources to run while it is on, by file name: `pack.js` if it does more than declare, and `scripts/`. */
     val scripts: Map<String, String>,
     /** Where it was read: its folder or zip. */
     val path: Path,
     /** The mod that ships it, or null for one of the player's. */
     val from: String?,
-    /** A hash of all its files, to tell when it changed. */
+    /** A hash of all its files and of what they declared, to tell when it changed. */
     val digest: String,
-    /** Its server.json as written, to be read in the settings; null without one. */
-    val server: String? = null,
+    /** Its pack.js as written, to be read in the settings. */
+    val source: String = "",
 ) {
-    /** `pack.json`. */
+    /** What `psst.pack` is told. */
     class Manifest(
-        /** What tells it from the others: the player's takes a mod's place by it. */
+        /** What tells it from the others: the player's takes a mod's place by it. Its folder's name if not said. */
         var id: String = "",
         /** What it is called where it is shown. */
         var name: String = "",
@@ -38,7 +37,7 @@ class Pack(
         var version: String = "",
         /** Parts of the address it is for ("skyblock.net"), any of them; [EVERYWHERE] among them for every server. */
         var addresses: List<String> = emptyList(),
-        /** What its scripts ask to do: "send" (commands and chat), "notify" (a line only you see). */
+        /** What its code asks to do: "send" (commands and chat), "notify" (a line only you see). */
         var permissions: List<String> = emptyList(),
     )
 
@@ -47,7 +46,7 @@ class Pack(
 
     /**
      * For every server and singleplayer. What tells one server's chat from another's (its formats, commands,
-     * channels) isn't taken from such a pack: its filters, replacements, menus, prompts and scripts are.
+     * channels) isn't taken from such a pack: its filters, replacements, menus, prompts and code are.
      */
     val global get() = EVERYWHERE in manifest.addresses
 
@@ -65,16 +64,14 @@ class Pack(
         /** The only pack format there is. */
         const val FORMAT = 1
 
-        const val MANIFEST = "pack.json"
-        const val SERVER = "server.json"
+        const val MAIN = "pack.js"
         const val SCRIPTS = "scripts"
 
         private val GSON = Gson()
-        private val PRETTY = GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create()
 
-        /** Whether [path] looks like a pack: a folder with a manifest, or a zip. */
+        /** Whether [path] looks like a pack: a folder with a pack.js, or a zip. */
         fun looksLike(path: Path): Boolean =
-            (Files.isDirectory(path) && Files.exists(path.resolve(MANIFEST))) || path.fileName.toString().endsWith(".zip")
+            (Files.isDirectory(path) && Files.exists(path.resolve(MAIN))) || path.fileName.toString().endsWith(".zip")
 
         /** The pack at [path], a folder or a zip. Throws, saying why, when it can't be read. */
         fun read(path: Path, from: String? = null): Pack {
@@ -82,40 +79,45 @@ class Pack(
             FileSystems.newFileSystem(path, null as ClassLoader?).use { zip ->
                 val root = zip.getPath("/")
                 // zipped with its folder around it, or without
-                val inside = if (Files.exists(root.resolve(MANIFEST))) {
+                val inside = if (Files.exists(root.resolve(MAIN))) {
                     root
                 } else {
-                    Files.list(root).use { s -> s.filter { Files.exists(it.resolve(MANIFEST)) }.findFirst().orElse(root) }
+                    Files.list(root).use { s -> s.filter { Files.exists(it.resolve(MAIN)) }.findFirst().orElse(root) }
                 }
                 return folder(inside, path, from)
             }
         }
 
-        /** The manifest as the JSON a file holds. */
-        fun write(manifest: Manifest): String = PRETTY.toJson(manifest)
+        /** The pack.js of a pack that only declares who it is and how its server's lines read. */
+        fun source(manifest: Manifest, chat: ServerPreset.Chat): String =
+            "// made by Psst from a line of the server's chat\npsst.pack(${GSON.toJson(manifest)});\npsst.chat(${GSON.toJson(chat)});\n"
 
         private fun folder(root: Path, path: Path, from: String?): Pack {
             val files = files(root)
-            val json = requireNotNull(files[MANIFEST]) { "no $MANIFEST" }
-            val manifest = requireNotNull(GSON.fromJson(json.decodeToString(), Manifest::class.java)) { "$MANIFEST is empty" }
-            require(manifest.id.isNotBlank()) { "$MANIFEST has no id" }
+            val source = requireNotNull(files[MAIN]) { "no $MAIN" }.decodeToString()
+            val declared = PackScript.read(source)
+            val manifest = declared.manifest
+            // "skyblock.net" the folder, "skyblock.net.zip" the zip
+            if (manifest.id.isBlank()) manifest.id = path.fileName.toString().removeSuffix(".zip")
             require(manifest.format == FORMAT) { "made for pack format ${manifest.format}, this Psst reads $FORMAT" }
-            val preset = files[SERVER]?.let { ServerPreset.read(it.decodeToString()) }?.also {
+            val preset = declared.preset?.also {
                 it.name = manifest.name.ifBlank { manifest.id }
                 it.addresses = manifest.addresses
             }
-            val scripts = files.filterKeys { it.startsWith("$SCRIPTS/") && it.endsWith(".js") }
-                .map { (name, bytes) -> name.removePrefix("$SCRIPTS/") to bytes.decodeToString() }.toMap()
-            return Pack(manifest, preset, scripts, path, from, digest(files), files[SERVER]?.decodeToString())
+            val scripts = LinkedHashMap<String, String>()
+            if (declared.code) scripts[MAIN] = source
+            files.filterKeys { it.startsWith("$SCRIPTS/") && it.endsWith(".js") }
+                .forEach { (name, bytes) -> scripts[name.removePrefix("$SCRIPTS/")] = bytes.decodeToString() }
+            // what was declared too: a pack.js that declares otherwise another day is asked about again
+            val digest = digest(files + ("declared" to (GSON.toJson(manifest) + GSON.toJson(preset)).toByteArray()))
+            return Pack(manifest, preset, scripts, path, from, digest, source)
         }
 
-        /** The pack's own files, by their path in it: the manifest, the server's and the scripts. */
+        /** The pack's own files, by their path in it: pack.js and the scripts. */
         private fun files(root: Path): Map<String, ByteArray> {
             val files = sortedMapOf<String, ByteArray>()
-            for (name in listOf(MANIFEST, SERVER)) {
-                val f = root.resolve(name)
-                if (Files.isRegularFile(f)) files[name] = Files.readAllBytes(f)
-            }
+            val main = root.resolve(MAIN)
+            if (Files.isRegularFile(main)) files[MAIN] = Files.readAllBytes(main)
             val scripts = root.resolve(SCRIPTS)
             if (Files.isDirectory(scripts)) {
                 Files.list(scripts).use { s ->
