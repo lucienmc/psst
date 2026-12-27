@@ -50,8 +50,8 @@ Brand, design system and conventions: https://claude.ai/artifact/6RqCf1CHdVzaHbA
    middle number for features or changes to presets and settings, the last for fixes.
 3. Commit, `git tag v<version>`, `git push origin main v<version>`.
 
-The packs' zips are only on the GitHub Release. Modrinth needs the repository's secret `MODRINTH_TOKEN` and variable
-`MODRINTH_PROJECT`; without them that step is skipped.
+The packs' zips are only on the GitHub Release. Modrinth needs the repository's secret `MODRINTH_TOKEN` and
+`MODRINTH_PROJECT` (a variable or a secret); without them that step is skipped.
 
 ## Rules
 
