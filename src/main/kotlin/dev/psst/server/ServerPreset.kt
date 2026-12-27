@@ -26,8 +26,10 @@ class ServerPreset(
      * Global sends and where. Nothing is sent for a channel the preset doesn't list for the server you are on.
      */
     var channels: List<PsstConfig.ChatTab> = emptyList(),
-    /** Psst's settings as this server wants them, on a first start and for a reset. */
-    var defaults: Defaults? = null,
+    /** Kinds of lines it offers to hide, on its addresses; off until the player turns one on, unless it says enabled. */
+    var filters: List<PsstConfig.ChatFilter> = emptyList(),
+    /** "regex => replacement", applied to what you send on its addresses, after your own. */
+    var replacements: List<String> = emptyList(),
 ) {
     /**
      * Regexes on a line, formatting stripped, with the named groups `name`, `message` and, if it has one, `rank`.
@@ -63,11 +65,6 @@ class ServerPreset(
         var players: String = "players",
         /** Its publishing time in seconds, so a list from before a server switch is not believed. */
         var updated: String? = null,
-    )
-
-    class Defaults(
-        var chatFilters: List<PsstConfig.ChatFilter> = emptyList(),
-        var replacements: List<String> = emptyList(),
     )
 
     companion object {

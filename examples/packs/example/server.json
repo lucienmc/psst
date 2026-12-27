@@ -27,14 +27,11 @@
       "prefix": "/sc"
     }
   ],
-  "defaults": {
-    "chatFilters": [
-      {
-        "name": "Auto announcements",
-        "enabled": true,
-        "pattern": "^\\[Announcement\\] "
-      }
-    ],
-    "replacements": []
-  }
+  "filters": [
+    {
+      "name": "Auto announcements",
+      "enabled": true,
+      "pattern": "^\\[Announcement\\] "
+    }
+  ]
 }

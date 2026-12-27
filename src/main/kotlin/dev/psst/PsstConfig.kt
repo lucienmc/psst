@@ -5,7 +5,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** config/psst.json, also edited in game; [created] when there was none yet. */
+/** config/psst.json, also edited in game. */
 class PsstConfig {
     /** Whose DMs pop up as a toast, with a sound. */
     enum class DmAlerts { EVERYONE, FAVORITES, NOBODY }
@@ -240,16 +240,14 @@ class PsstConfig {
     /** Spam hidden from the chat, still in the log; edited in game. */
     var chatFilters: MutableList<ChatFilter> = ArrayList()
 
+    /** The packs' filters you turned on or off, by "<pack id>/<filter name>"; the rest are as their pack says. */
+    var packFilters: MutableMap<String, Boolean> = HashMap()
+
     /** "regex => replacement", applied to what you send: chat, DM tabs and /msg, /r. */
     var replacements: MutableList<String> = ArrayList()
 
     @Transient
     private var path: Path? = null
-
-    /** Made with defaults: there was no file yet, so a server preset's channels and filters are put in. */
-    @Transient
-    var created = false
-        private set
 
     fun save() {
         val path = path ?: return
@@ -276,7 +274,6 @@ class PsstConfig {
                 } ?: PsstConfig()
             }
             config.path = path
-            config.created = created
             config.save()
             return config
         }

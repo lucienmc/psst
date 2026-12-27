@@ -141,7 +141,7 @@ object PsstSettings {
     }
 
     /** Its pages: made fresh each time, so the presets' defaults are read again. */
-    fun settings(): Settings = settings("Psst", Theme.ACCENT, { Psst.config }, { Psst.defaults() }) {
+    fun settings(): Settings = settings("Psst", Theme.ACCENT, { Psst.config }, { PsstConfig() }) {
         onChange = { Psst.reload() }
         onSave = ::save
 
@@ -475,6 +475,21 @@ object PsstSettings {
                     regex("Regex", ChatFilter::pattern) {
                         description = "Found anywhere in the line, formatting stripped: ^ and $ for its start and end, (?i) to ignore case"
                         check = ::regexCheck
+                    }
+                }
+                for (pack in Packs.all) {
+                    for (filter in pack.preset?.filters.orEmpty()) {
+                        val key = ChatFilters.key(pack, filter)
+                        add(
+                            Toggle(
+                                "${pack.name}: ${filter.name}",
+                                { Psst.config.packFilters[key] ?: filter.enabled },
+                                { Psst.config.packFilters[key] = it },
+                                { filter.enabled },
+                            ),
+                        ) {
+                            description = "The pack's filter, on ${pack.manifest.addresses.joinToString()} only: ${filter.pattern}"
+                        }
                     }
                 }
                 lines("Action bar lines", PsstConfig::actionBarLines) {

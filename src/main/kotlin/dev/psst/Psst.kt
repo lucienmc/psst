@@ -67,9 +67,6 @@ object Psst : ClientModInitializer {
         return Packs.profiles.firstOrNull { it.matches(address) } ?: Plugins.profile(address) ?: VanillaProfile
     }
 
-    /** The settings' defaults, which reset puts back: the server presets' channels and filters. */
-    fun defaults(): PsstConfig = Packs.defaults()
-
     /** Psst's settings, a screen of its own whatever other mods are there: from the chat's gear, Mod Menu, /psst. */
     fun settings(parent: Screen?): Screen = PsstSettings.create(parent)
 
@@ -100,9 +97,10 @@ object Psst : ClientModInitializer {
     /** What is made from the config (filters, action bar lines, replacements, tabs) made again: after changing it. */
     fun reload() {
         val c = config
-        ChatFilters.reload(c)
+        val packs = Packs.here()
+        ChatFilters.reload(c, packs)
         ActionBarLines.reload(c)
-        Replacements.reload(c)
+        Replacements.reload(c, packs)
         DmTabs.reload()
     }
 
@@ -110,13 +108,6 @@ object Psst : ClientModInitializer {
         // the mods' packs are all there at this point: their jars are, whatever order mods start in
         Packs.load()
         reload()
-        // a first start, with nothing to take over: the presets' filters
-        if (config.created && Packs.all.any { it.preset?.defaults != null }) {
-            val d = defaults()
-            config.chatFilters = d.chatFilters
-            config.save()
-            reload()
-        }
         Theme.gameLook = ChatFrame::inGame
         Plugins.start()
         Scripts.reload()
@@ -142,6 +133,8 @@ object Psst : ClientModInitializer {
         ClientPlayConnectionEvents.JOIN.register { _, _, _ ->
             ChatApp.session = System.currentTimeMillis()
             DmTabs.connected()
+            // another server, other packs
+            reload()
             // before the server's first line, so it is kept as this server's
             Minecraft.getInstance().player?.let { account = it.uuid.toString() }
             History.tick()

@@ -6,9 +6,11 @@ import dev.psst.Psst
 import dev.psst.api.Channel
 import dev.psst.api.LineEvent
 import dev.psst.api.Plugins
+import dev.psst.api.Scope
 import dev.psst.chat.ChatFilters
 import dev.psst.chat.ChatLine
 import dev.psst.compat.Game
+import dev.psst.server.Packs
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
@@ -24,7 +26,8 @@ import java.nio.file.Path
 import java.util.regex.Pattern
 
 /**
- * The scripts in the `.js` files of `config/psst/scripts/`: each is a plugin written in JavaScript, given a `psst` object of what
+ * The scripts: the `.js` files of `config/psst/scripts/`, which run everywhere, and the packs', which run on their
+ * pack's addresses. Each is a plugin written in JavaScript, given a `psst` object of what
  * [dev.psst.api.PsstApi] offers and no Java. What sends a command or shows a message must be allowed per script
  * in `config/psst/scripts.json` (`{"allow": {"hello.js": ["send", "notify"]}}`); nothing is by default. A script
  * that fails is logged and left out, the others carry on. Read at start and again by `/psst reload`.
@@ -34,12 +37,15 @@ object Scripts {
     private val permissions: Path get() = FabricLoader.getInstance().configDir.resolve("psst/scripts.json")
 
     /** What a script has asked of Psst, kept to take away again on a reload. */
-    private class Loaded(val file: String, val scope: Scriptable) {
+    private class Loaded(val file: String, val scope: Scriptable, val where: Scope) {
+        /** Whether it applies on the server we are on: what it is told of, and what it adds. */
+        fun here() = where.covers(Packs.address())
+
         val onLine = ArrayList<Function>()
         val onDm = ArrayList<Function>()
         val onSent = ArrayList<Function>()
         val channels = ArrayList<Channel>()
-        val hides = ArrayList<Pattern>()
+        val hides = ArrayList<Pair<Pattern, Scope>>()
     }
 
     private val loaded = ArrayList<Loaded>()
@@ -52,11 +58,20 @@ object Scripts {
     fun reload() {
         unload()
         errors.clear()
-        if (!Files.isDirectory(dir)) return
         val allowed = allowed()
         val files = runCatching { Files.list(dir).use { s -> s.filter { it.fileName.toString().endsWith(".js") }.sorted().toList() } }
             .getOrDefault(emptyList())
-        for (f in files) load(f, allowed[f.fileName.toString()].orEmpty().toSet())
+        for (f in files) {
+            val name = f.fileName.toString()
+            load(name, { Files.readString(f) }, Scope.EVERYWHERE, allowed[name].orEmpty().toSet())
+        }
+        for (pack in Packs.all) {
+            for ((script, source) in pack.scripts) {
+                // "<pack>/<file>", apart from the player's own of the same name
+                val name = "${pack.id}/$script"
+                load(name, { source }, Scope(pack.manifest.addresses), allowed[name].orEmpty().toSet())
+            }
+        }
         if (!hooked) {
             hooked = true
             Plugins.onLine { e -> dispatchLine(e) }
@@ -120,14 +135,13 @@ object Scripts {
         Psst.LOG.warn("Script {}: {}", file, what, e)
     }
 
-    private fun load(path: Path, allow: Set<String>) {
-        val file = path.fileName.toString()
+    private fun load(file: String, source: () -> String, where: Scope, allow: Set<String>) {
         Sandbox.call { cx ->
             val scope = Sandbox.scope(cx)
-            val l = Loaded(file, scope)
+            val l = Loaded(file, scope, where)
             ScriptableObject.putProperty(scope, "psst", api(cx, scope, l, allow))
             try {
-                cx.evaluateString(scope, Files.readString(path), file, 1, null)
+                cx.evaluateString(scope, source(), file, 1, null)
                 loaded += l
             } catch (e: Throwable) {
                 // what it added before failing goes too: a script is all or nothing
@@ -161,8 +175,8 @@ object Scripts {
         define("hide") { a ->
             val p = regex(a.firstOrNull())
             if (p != null) {
-                l.hides += p
-                ChatFilters.plugins += p
+                l.hides += p to l.where
+                ChatFilters.plugins += p to l.where
             }
             null
         }
@@ -173,7 +187,8 @@ object Scripts {
             if (spec == null || name.isNullOrBlank() || pattern == null) {
                 fail(l.file, "psst.channel needs a name and a pattern")
             } else {
-                val c = ScriptChannel(name, text(spec, "short") ?: name.take(1).uppercase(), pattern, regex(prop(spec, "news")), text(spec, "prefix"))
+                val short = text(spec, "short") ?: name.take(1).uppercase()
+                val c = ScriptChannel(name, short, l::here, pattern, regex(prop(spec, "news")), text(spec, "prefix"))
                 l.channels += c
                 Plugins.channels += c
             }
@@ -210,17 +225,17 @@ object Scripts {
     }
 
     /** A channel a script added: the lines [pattern] finds are its, and [news] ones stay in the chat too. */
-    private class ScriptChannel(name: String, short: String, val pattern: Pattern, val news: Pattern?, val prefix: String?) : Channel(name, short) {
+    private class ScriptChannel(name: String, short: String, val here: () -> Boolean, val pattern: Pattern, val news: Pattern?, val prefix: String?) : Channel(name, short) {
         override fun owns(text: String) = pattern.matcher(text).find()
         override fun news(text: String) = news?.matcher(text)?.find() == true
-        override fun shown() = true
+        override fun shown() = here()
         override fun prefix(): String? = prefix
     }
 
     // ---- what a script is told
 
     private fun dispatchLine(e: LineEvent) {
-        for (l in loaded) {
+        for (l in loaded.filter { it.here() }) {
             for (f in l.onLine) {
                 call(l, f) { cx ->
                     val o = cx.newObject(l.scope)
@@ -239,7 +254,7 @@ object Scripts {
     }
 
     private fun dispatch(handlers: (Loaded) -> List<Function>, args: Array<Any?>) {
-        for (l in loaded) for (f in handlers(l)) call(l, f) { args }
+        for (l in loaded.filter { it.here() }) for (f in handlers(l)) call(l, f) { args }
     }
 
     private fun call(l: Loaded, f: Function, args: (Context) -> Array<Any?>) {

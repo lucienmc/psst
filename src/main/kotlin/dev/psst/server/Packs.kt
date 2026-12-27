@@ -1,8 +1,8 @@
 package dev.psst.server
 
 import dev.psst.Psst
-import dev.psst.PsstConfig
 import net.fabricmc.loader.api.FabricLoader
+import net.minecraft.client.Minecraft
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -47,14 +47,14 @@ object Packs {
         }.onFailure { Psst.LOG.warn("Could not list {}: {}", dir, it.toString()) }
     }
 
-    /** Psst's settings as the packs want them: their filters and replacements, one after another. */
-    fun defaults(presets: List<ServerPreset> = all.mapNotNull { it.preset }): PsstConfig = PsstConfig().apply {
-        for (p in presets) {
-            val d = p.defaults ?: continue
-            chatFilters.addAll(d.chatFilters.map { it.copy() })
-            replacements.addAll(d.replacements)
-        }
+    /** The packs for the server connected to, none while not on one. */
+    fun here(): List<Pack> {
+        val address = address() ?: return emptyList()
+        return all.filter { it.matches(address) }
     }
+
+    /** The address connected to, lowercased; null while not on a server. */
+    fun address(): String? = Minecraft.getInstance().currentServer?.ip?.lowercase()
 
     /**
      * A mod's pack copied into the player's folder, to edit there: the copy takes its place once read again.

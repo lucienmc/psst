@@ -2,6 +2,9 @@ package dev.psst.chat
 
 import dev.psst.Psst
 import dev.psst.PsstConfig
+import dev.psst.api.Scope
+import dev.psst.server.Pack
+import dev.psst.server.Packs
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
 import java.util.regex.Pattern
@@ -14,17 +17,24 @@ import java.util.regex.PatternSyntaxException
 object ChatFilters {
     private var patterns: List<Pattern> = emptyList()
 
-    /** What plugins and scripts hide besides the config's ([dev.psst.api.PsstApi.hideLines]). */
-    val plugins: MutableList<Pattern> = java.util.concurrent.CopyOnWriteArrayList()
+    /** What plugins and scripts hide besides the config's ([dev.psst.api.PsstApi.hideLines]), each where it applies. */
+    val plugins: MutableList<Pair<Pattern, Scope>> = java.util.concurrent.CopyOnWriteArrayList()
 
     /** After the config changed. */
-    fun reload(config: PsstConfig) {
-        patterns = compile(config)
+    fun reload(config: PsstConfig, packs: List<Pack> = Packs.here()) {
+        patterns = compile(active(config, packs))
     }
 
-    fun compile(config: PsstConfig): List<Pattern> = config.chatFilters.mapNotNull { f ->
+    /** What tells a pack's filter in [PsstConfig.packFilters]. */
+    fun key(pack: Pack, filter: PsstConfig.ChatFilter): String = "${pack.id}/${filter.name}"
+
+    /** The config's filters and those of the [packs] we are with, the ones that are on. */
+    fun active(config: PsstConfig, packs: List<Pack>): List<PsstConfig.ChatFilter> = config.chatFilters.filter { it.enabled } +
+        packs.flatMap { pack -> pack.preset?.filters.orEmpty().filter { config.packFilters[key(pack, it)] ?: it.enabled } }
+
+    fun compile(filters: List<PsstConfig.ChatFilter>): List<Pattern> = filters.mapNotNull { f ->
         val source = f.pattern
-        if (!f.enabled || source.isNullOrBlank()) return@mapNotNull null
+        if (source.isNullOrBlank()) return@mapNotNull null
         try {
             Pattern.compile(source)
         } catch (e: PatternSyntaxException) {
@@ -44,7 +54,10 @@ object ChatFilters {
         if (ActionBarLines.takes(message, text)) return true
         // every line seen once, as it comes: ads are told by how often they are said
         if (Ads.observe(text) && Ads.hide()) return true
-        return (patterns.isNotEmpty() && matches(patterns, text)) || (plugins.isNotEmpty() && matches(plugins, text))
+        if (patterns.isNotEmpty() && matches(patterns, text)) return true
+        if (plugins.isEmpty()) return false
+        val address = Packs.address()
+        return plugins.any { (pattern, scope) -> scope.covers(address) && pattern.matcher(text).find() }
     }
 
     fun matches(patterns: List<Pattern>, text: String): Boolean = patterns.any { it.matcher(text).find() }

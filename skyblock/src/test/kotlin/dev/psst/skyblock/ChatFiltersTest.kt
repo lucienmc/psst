@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Test
 
 /** The default filters, against lines from skyblock.net's chat log. */
 class ChatFiltersTest {
-    // the preset's filters ship off: each turned on, as a player would
-    private val filters = ChatFilters.compile(Skyblock.defaults().apply { chatFilters.forEach { it.enabled = true } })
+    // the pack's filters ship off: each turned on, as a player would
+    private val filters = ChatFilters.compile(Skyblock.preset.filters)
 
     private fun hidden(line: String) = assertTrue(ChatFilters.matches(filters, line), line)
 
@@ -70,20 +70,27 @@ class ChatFiltersTest {
 
     @Test
     fun disabledAndInvalidAreSkipped() {
-        val c = Skyblock.defaults()
-        c.chatFilters.forEach { it.enabled = false }
+        val c = PsstConfig()
         c.chatFilters += PsstConfig.ChatFilter("Broken", true, "(unclosed")
+        c.chatFilters += PsstConfig.ChatFilter("Off", false, "^off$")
         c.chatFilters += PsstConfig.ChatFilter("Home", true, """^Welcome home\.$""")
-        val custom = ChatFilters.compile(c)
+        val custom = ChatFilters.compile(ChatFilters.active(c, listOf(Skyblock.pack)))
         assertEquals(1, custom.size)
         assertTrue(ChatFilters.matches(custom, "Welcome home."))
     }
 
     @Test
-    fun filtersShipOff() = assertTrue(Skyblock.defaults().chatFilters.none { it.enabled })
+    fun aPacksFilterIsTurnedOnByItsKey() {
+        val c = PsstConfig().apply { packFilters["skyblock.net/SkyWars"] = true }
+        assertEquals(listOf("SkyWars"), ChatFilters.active(c, listOf(Skyblock.pack)).map { it.name })
+        assertTrue(ChatFilters.active(c, emptyList()).isEmpty())
+    }
 
     @Test
-    fun noReplacementsShipped() = assertTrue(Skyblock.defaults().replacements.isEmpty())
+    fun filtersShipOff() = assertTrue(Skyblock.preset.filters.none { it.enabled })
+
+    @Test
+    fun noReplacementsShipped() = assertTrue(Skyblock.preset.replacements.isEmpty())
 
     @Test
     fun replacementsLeaveCommandsAlone() {

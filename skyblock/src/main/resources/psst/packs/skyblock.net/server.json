@@ -50,33 +50,31 @@
       "servers": "skyblock, economy"
     }
   ],
-  "defaults": {
-    "chatFilters": [
-      {
-        "name": "Votes",
-        "enabled": false,
-        "pattern": "^\\[Vote\\] \\S+ (voted at |was .*lucky and received )"
-      },
-      {
-        "name": "Raffle",
-        "enabled": false,
-        "pattern": "^(\\[SBRaffle\\] (?!You )|\\[Skyblock\\] (Enter the (SB|Skyblock) Raffle|Purchase .*[Rr]affle [Tt]icket))"
-      },
-      {
-        "name": "Island welcome",
-        "enabled": false,
-        "pattern": "^=+ Welcome to \\S+'s Island =+$"
-      },
-      {
-        "name": "Mob Arena",
-        "enabled": false,
-        "pattern": "^\\[MobArena\\] \\S+ arena (is starting in \\d+ mins?|has begun|has now ended)! /mobarena$"
-      },
-      {
-        "name": "SkyWars",
-        "enabled": false,
-        "pattern": "^\\[SkyWars\\] "
-      }
-    ]
-  }
+  "filters": [
+    {
+      "name": "Votes",
+      "enabled": false,
+      "pattern": "^\\[Vote\\] \\S+ (voted at |was .*lucky and received )"
+    },
+    {
+      "name": "Raffle",
+      "enabled": false,
+      "pattern": "^(\\[SBRaffle\\] (?!You )|\\[Skyblock\\] (Enter the (SB|Skyblock) Raffle|Purchase .*[Rr]affle [Tt]icket))"
+    },
+    {
+      "name": "Island welcome",
+      "enabled": false,
+      "pattern": "^=+ Welcome to \\S+'s Island =+$"
+    },
+    {
+      "name": "Mob Arena",
+      "enabled": false,
+      "pattern": "^\\[MobArena\\] \\S+ arena (is starting in \\d+ mins?|has begun|has now ended)! /mobarena$"
+    },
+    {
+      "name": "SkyWars",
+      "enabled": false,
+      "pattern": "^\\[SkyWars\\] "
+    }
+  ]
 }

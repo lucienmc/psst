@@ -2,6 +2,7 @@ package dev.psst.chat
 
 import dev.psst.Psst
 import dev.psst.PsstConfig
+import dev.psst.server.Pack
 import java.util.regex.Pattern
 import java.util.regex.PatternSyntaxException
 
@@ -24,8 +25,8 @@ object Replacements {
     )
     private val REPLY_COMMAND = Pattern.compile("""^(/(?:r|reply) )(.+)$""", Pattern.CASE_INSENSITIVE or Pattern.DOTALL)
 
-    fun reload(config: PsstConfig) {
-        rules = compile(config.replacements)
+    fun reload(config: PsstConfig, packs: List<Pack> = emptyList()) {
+        rules = compile(config.replacements + packs.flatMap { it.preset?.replacements.orEmpty() })
     }
 
     fun compile(lines: List<String?>): List<Rule> = lines.mapNotNull { line ->

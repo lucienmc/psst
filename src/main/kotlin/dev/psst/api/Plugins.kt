@@ -61,7 +61,7 @@ internal object Plugins : PsstApi {
     }
 
     override fun hideLines(pattern: Regex) {
-        ChatFilters.plugins += pattern.toPattern()
+        ChatFilters.plugins += pattern.toPattern() to Scope.EVERYWHERE
     }
 
     override fun onLine(listener: (LineEvent) -> Unit) {
