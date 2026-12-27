@@ -370,7 +370,8 @@ object DmTabs {
         val seen = tab === selected && filtering()
         if (!seen) tab.unread++
         if (!seen) DmAlerts.received(tab.name, line.message!!, isFavorite(tab))
-        Plugins.dm(tab.name, line.message!!)
+        // a muted player is quiet for plugins and scripts too: an automatic answer would reach them
+        if (!isMuted(tab.name)) Plugins.dm(tab.name, line.message!!)
     }
 
     /** Chat Patches tags the lines it restores from its chat log with this log tag. */

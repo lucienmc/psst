@@ -29,7 +29,7 @@ interface PsstApi {
     /** Called for each new line in the chat, as it comes. */
     fun onLine(listener: (LineEvent) -> Unit)
 
-    /** Called with who sent a DM and what, as it comes (not your own). */
+    /** Called with who sent a DM and what, as it comes (not your own, nor a muted player's). */
     fun onDm(listener: (from: String, message: String) -> Unit)
 
     /** Called when you send a chat message or a command from the chat. */
