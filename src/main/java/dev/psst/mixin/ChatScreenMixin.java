@@ -329,7 +329,7 @@ public abstract class ChatScreenMixin extends Screen {
     *///?}
         String text = typed.trim();
         // typed and sent by you: back from AFK
-        if (!psst$corrected && !text.isEmpty()) Plugins.sent();
+        if (!psst$corrected && !text.isEmpty() && !text.startsWith("/")) Plugins.sent();
         // the config's replacements and the channel's characters first: what is sent from here on is the corrected text
         if (!psst$corrected && !text.isEmpty() && Psst.active()) {
             String corrected = DmTabs.prefixed(Replacements.outgoing(text));
