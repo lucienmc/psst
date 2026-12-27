@@ -127,8 +127,10 @@ object Psst : ClientModInitializer {
                     1
                 }.then(
                     ClientCommandManager.literal("reload").executes {
+                        Presets.load()
+                        reload()
                         Scripts.reload()
-                        it.source.sendFeedback(Component.literal(PREFIX + "Scripts read again: " + Scripts.errors.size + " failed"))
+                        it.source.sendFeedback(Component.literal(PREFIX + "Presets and scripts read again: " + Scripts.errors.size + " scripts failed"))
                         1
                     },
                 ),
