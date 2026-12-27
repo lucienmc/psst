@@ -539,7 +539,9 @@ object PsstSettings {
                         description = (p.from?.let { "From $it" } ?: "Yours") + " · $where. What it does, and its files"
                     }
                 }
-                action("Your packs", "Open folder", {
+            }
+            section("Add or edit") {
+                action("Your packs folder", "Open folder", {
                     runCatching { Files.createDirectories(Packs.userDir) }
                     open(Packs.userDir)
                 }) {
