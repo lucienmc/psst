@@ -24,6 +24,8 @@ Brand, design system and conventions: https://claude.ai/artifact/6RqCf1CHdVzaHbA
   `gui.hud` in 26, a record's accessors), a helper in `compat/Game` (Kotlin) or Pane (`Input`, `PaneScreen`,
   `dev.pane.compat.GuiGraphics`, `Boxes`), or a `//? if` block. Mixins carry their blocks themselves: each handler a
   header per version, one body. Jars land in `versions/<v>/build/libs/`.
+- `psst.modsDir.<version>=<mods folder>` in `~/.gradle/gradle.properties`: each build of that version installs its jar
+  there as `psst.jar` (26.4.1 is set up so on this machine).
 - CI (`.github/workflows/build.yml`): every version, and the packs of `packs/` zipped, against Pane's tag `v<pane_version>`
   (`gradle.properties`). A Psst change that needs a Pane change: bump Pane's version (its `gradle.properties` and
   `stonecutter.properties.toml`), tag it `v<version>`, push both, then set `pane_version` here. Never move a Pane tag.
@@ -32,7 +34,7 @@ Brand, design system and conventions: https://claude.ai/artifact/6RqCf1CHdVzaHbA
   remapped copy of the old one. Pane is bundled jar-in-jar.
 - Not run in game yet on 1.19.2, 1.21.1, 1.21.11 or 26.4.1: they compile and pass the tests. Known gaps there:
   middle-click on the game's own chat (app off) finds no line on 1.19.2 and from 1.21.9 (`psst$messageAt`).
-- `../skyblocknet-economy` takes this folder in as `:psst`, on 1.20.1 only, through the plain `build.gradle` (which
+- `../skynet` takes this folder in as `:psst`, on 1.20.1 only, through the plain `build.gradle` (which
   builds `src/` as it is), and ships `packs/skyblock.net/` in its own jar. It is what gets played: its `dev/reload.sh` builds
   `skynet.jar` (which bundles Psst), installs it in the Modrinth profile
   `~/.local/share/ModrinthApp/profiles/Skyblock/mods` and hot-swaps it into a game started with JDWP on port 5005.
@@ -159,10 +161,10 @@ The packs' zips are only on the GitHub Release. Modrinth needs the repository's 
 Other mods use the plugin API (`dev.psst.api`, see Layout): what they add (channels, menu items, listeners, a
 server's chat) is registered there, and its state is in `api.Plugins`.
 
-`../skyblocknet-economy` is a plugin (its glue, `SkyblockChat`, on the `psst` entrypoint) and also reaches past the
+`../skynet` is a plugin (its glue, `SkyblockChat`, on the `psst` entrypoint) and also reaches past the
 API, it and its core: `Psst` (`profile`, `settings`), `chat.Chat`, `DmTabs`, `DmAlerts`, `PsstSettings`, and from `ui`: `ChatApp`, `ChatTabBar` (`onlineDot`), `DmToast`,
 `NameColors`. Changing any of these, or the API, is a change there too: build it
-(`cd ../skyblocknet-economy && ./gradlew build`).
+(`cd ../skynet && ./gradlew build`).
 
 - Text into UI: what a server asks in chat lines and waits on (a teleport request) is a `Prompt` (a banner with
   buttons in the open chat, a line in the DM widget): a pack's `prompts`, or `PsstApi.prompt`.

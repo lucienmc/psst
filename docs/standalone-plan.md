@@ -66,8 +66,8 @@ Decisions made: Fabric only; scripting wanted on top of the Fabric API and prese
 - Port the economy mod's glue (`SkyblockChat.kt`) to it. It uses `Psst`, `Channel`, `ChatLine`, `chat.Chat`,
   `DmTabs`, `DmAlerts`, `Prompts`, `PsstSettings`, `PresetProfile`, `ServerPreset`, `ChatApp`, `ChatTabBar`
   (`onlineDot`), `DmToast`, `NameColors`: each either becomes API or the glue stops needing it.
-  **`../skyblocknet-economy` is not on this machine**: do this phase where it is, and build it
-  (`cd ../skyblocknet-economy && ./gradlew build`).
+  **`../skynet` is not on this machine**: do this phase where it is, and build it
+  (`cd ../skynet && ./gradlew build`).
 
 ### 4. Scripting
 - Engine: **Rhino (JS)**, jar-in-jar (a few MB; GraalJS is too heavy, LuaJ is smaller but less known). Spike first
@@ -121,7 +121,7 @@ Not built now, but nothing written in phases 1 to 5 may make it harder:
 ## Verification
 - Each phase: `./gradlew build` (Psst and psst-skyblock, with tests); targeted
   `./gradlew test --tests 'dev.psst.ui.PlayerRowsTest'`; `./gradlew :psst-skyblock:test`.
-- Phases 1 to 4 in game: `../skyblocknet-economy` `dev/reload.sh` hot-swaps method bodies; new classes, mixins and
+- Phases 1 to 4 in game: `../skynet` `dev/reload.sh` hot-swaps method bodies; new classes, mixins and
   fields need a restart. Check: Tab peek and pin, card on click, members list matches, favorites star color.
 - Phase 2: join a non-preset server (and a local server with a chat plugin) and check senders, DMs and the preset
   maker output against `ServerPreset`.

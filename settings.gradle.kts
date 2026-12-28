@@ -1,6 +1,6 @@
 // Psst alone, built for every Minecraft version in stonecutter.properties.toml (Stonecutter: one source tree,
 // version blocks in comments), against Pane's builds of each in the local Maven repository: first
-// cd ../pane && ./gradlew publishToMavenLocal. skyblocknet-economy takes Psst in as its ':psst' project from
+// cd ../pane && ./gradlew publishToMavenLocal. skynet takes Psst in as its ':psst' project from
 // ../psst with build.gradle, the version checked in (vcsVersion); it doesn't read this file.
 pluginManagement {
     repositories {

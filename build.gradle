@@ -1,4 +1,4 @@
-// Psst for the version checked in (1.20.1), as skyblocknet-economy takes it in. Built alone, Psst is built for
+// Psst for the version checked in (1.20.1), as skynet takes it in. Built alone, Psst is built for
 // every version from build.mc.gradle.kts (Stonecutter, settings.gradle.kts).
 plugins {
     id 'fabric-loom'

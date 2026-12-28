@@ -1,5 +1,5 @@
 // Psst for one Minecraft version (versions/<version>/), from the shared src/, with Pane's build of the same
-// version. build.gradle is the same for the version checked in, as skyblocknet-economy takes Psst in.
+// version. build.gradle is the same for the version checked in, as skynet takes Psst in.
 plugins {
     id("dev.kikugie.loom-back-compat")
     id("org.jetbrains.kotlin.jvm")
@@ -72,4 +72,19 @@ tasks.test {
     useJUnitPlatform()
     // the packs of packs/, which the tests read as they ship
     systemProperty("psst.packs", rootDir.resolve("packs").path)
+}
+
+// A build also puts the jar in a game's mods folder, where one is named for this version on this computer:
+// psst.modsDir.<version>=<folder> in ~/.gradle/gradle.properties. One name whatever Psst's version, so an
+// update takes the old jar's place.
+providers.gradleProperty("psst.modsDir.${sc.current.version}").orNull?.let { mods ->
+    val install = tasks.register<Copy>("install") {
+        dependsOn(tasks.assemble)
+        from(layout.buildDirectory.dir("libs")) {
+            include("psst-${project.version}.jar")
+            rename { "psst.jar" }
+        }
+        into(mods)
+    }
+    tasks.build { finalizedBy(install) }
 }
