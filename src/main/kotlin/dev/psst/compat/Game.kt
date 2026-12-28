@@ -70,6 +70,19 @@ object Game {
     fun itemIds(): List<String> = items.map { items.getKey(it).toString().removePrefix("minecraft:") }.filter { it != "air" }
 
     /** An empty chat screen, as T opens it. */
+    /** A scissor in the screen's coordinates, whatever the pose: from 1.21.6 the game's own is moved and scaled by it. */
+    fun scissor(g: GuiGraphics, x0: Int, y0: Int, x1: Int, y1: Int) {
+        //? if <1.21.6 {
+        g.enableScissor(x0, y0, x1, y1)
+        //?} else {
+        /*val pose = g.raw.pose()
+        pose.pushMatrix()
+        pose.identity()
+        g.enableScissor(x0, y0, x1, y1)
+        pose.popMatrix()
+        *///?}
+    }
+
     //? if <1.21.9 {
     fun chatScreen(): ChatScreen = ChatScreen("")
     //?} else {

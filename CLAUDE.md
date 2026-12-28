@@ -135,7 +135,8 @@ The packs' zips are only on the GitHub Release. Modrinth needs the repository's 
   `ChatFrame.x/y` (the frame is a centered window when `chatWindow` is on). `ChatApp`, `ChatTabBar` and
   `MembersPanel` get frame coordinates; cards, menus and the palette work in screen coordinates. `ChatApp` also
   scales its messages by the text size from the pane's bottom left: `sx`/`sy` map the mouse in, `screenX`/`screenY`
-  map back out. Scissors take screen coordinates whatever the pose (`ChatFrame.scissor`).
+  map back out. Scissors go through `Game.scissor` (screen coordinates) or `ChatFrame.scissor` (frame's): the game's own is
+  moved by the pose from 1.21.6.
 - **The app's own look** is flat and dark over the dimmed game: see-through columns (`ChatFrame.panel`) a gap apart, no
   outlines, text with its shadow, the open channel's row raised with a bar of its color, unread counts yellow, channels by
   icon or letter (`ChatTabBar.mark`). Only the message window says what is open by its color (`ChatFrame.messagePanel`: a

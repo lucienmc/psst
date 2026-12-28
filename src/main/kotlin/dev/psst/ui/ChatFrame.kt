@@ -229,8 +229,8 @@ object ChatFrame {
     @JvmStatic
     fun headerLine(g: GuiGraphics, x0: Int, x1: Int) = g.fill(x0 + 1, HEADER - 1, x1 - 1, HEADER, Theme.alpha(Theme.TEXT, 0x18))
 
-    /** A scissor in the frame's coordinates: the game's own takes the screen's, whatever the pose. */
-    fun scissor(g: GuiGraphics, x0: Int, y0: Int, x1: Int, y1: Int) = g.enableScissor(x0 + x, y0 + y, x1 + x, y1 + y)
+    /** A scissor in the frame's coordinates. */
+    fun scissor(g: GuiGraphics, x0: Int, y0: Int, x1: Int, y1: Int) = Game.scissor(g, x0 + x, y0 + y, x1 + x, y1 + y)
 
     private const val GAME_MIN_W = 220
     private const val GAME_MIN_H = 130

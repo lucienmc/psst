@@ -218,7 +218,7 @@ object TabList {
         val x = px + PAD
         val top = MARGIN
         val bottom = MARGIN + viewH
-        g.enableScissor(panel[0], panel[1], panel[2], (bottom * scale).toInt())
+        Game.scissor(g, panel[0], panel[1], panel[2], (bottom * scale).toInt())
         var y = MARGIN + PAD - bar.scroll
 
         // the server's header, as it colors it
