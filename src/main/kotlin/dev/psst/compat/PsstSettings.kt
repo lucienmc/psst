@@ -155,6 +155,9 @@ object PsstSettings {
                 toggle("Keep the chat open after sending", PsstConfig::keepChatOpen) {
                     description = "Messages leave it open for the next, as Discord does; commands still close it"
                 }
+                toggle("Emoji symbols", PsstConfig::emoji) {
+                    description = "Type :name or press Ctrl+E for symbols as ❤ and ★. Off if the server has its own :name: codes"
+                }
                 toggle("Members list while chatting", PsstConfig::membersList) {
                     description = "The players online, on the chat's right while it is open. Hover one for their card, click for the whole card"
                 }

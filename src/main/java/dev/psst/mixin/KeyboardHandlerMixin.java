@@ -4,6 +4,7 @@ import dev.pane.Input;
 import dev.psst.chat.ChatKeys;
 import dev.psst.ui.ChannelPalette;
 import dev.psst.ui.ChatApp;
+import dev.psst.ui.EmojiMenus;
 import dev.psst.ui.UserCards;
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.Minecraft;
@@ -31,7 +32,7 @@ public abstract class KeyboardHandlerMixin {
         long ours = Minecraft.getInstance().getWindow().handle();
     *///?}
         if (window == ours && Input.INSTANCE.screen() instanceof ChatScreen
-                && (ChatKeys.swallow(codePoint, mods) || ChannelPalette.charTyped(codePoint, mods) || ChatApp.searchChar(codePoint, mods) || UserCards.charTyped(codePoint, mods))) {
+                && (ChatKeys.swallow(codePoint, mods) || ChannelPalette.charTyped(codePoint, mods) || EmojiMenus.charTyped(codePoint, mods) || ChatApp.searchChar(codePoint, mods) || UserCards.charTyped(codePoint, mods))) {
             ci.cancel();
         }
     }

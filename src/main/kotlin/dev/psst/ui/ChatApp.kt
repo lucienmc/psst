@@ -284,6 +284,7 @@ object ChatApp {
     @JvmStatic
     fun closed() {
         ChannelPalette.close()
+        EmojiMenus.closed()
         PopupMenu.close()
         UserCards.closed()
         focusedBox = null
@@ -691,7 +692,7 @@ object ChatApp {
             // on the screen: the input is the game's widget, drawn and clicked where it is
             input.x = ChatFrame.x + left() + 6
             input.y = ChatFrame.y + ChatFrame.h - 13
-            input.width = maxOf(20, right(ChatFrame.w) - left() - 12 - COUNTER)
+            input.width = maxOf(20, right(ChatFrame.w) - left() - 12 - COUNTER - EmojiMenus.room())
             moved = true
         } else if (moved) {
             input.x = 4

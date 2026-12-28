@@ -1,3 +1,6 @@
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+
 // Psst for one Minecraft version (versions/<version>/), from the shared src/, with Pane's build of the same
 // version. build.gradle is the same for the version checked in, as skynet takes Psst in.
 plugins {
@@ -78,13 +81,15 @@ tasks.test {
 // psst.modsDir.<version>=<folder> in ~/.gradle/gradle.properties. One name whatever Psst's version, so an
 // update takes the old jar's place.
 providers.gradleProperty("psst.modsDir.${sc.current.version}").orNull?.let { mods ->
-    val install = tasks.register<Copy>("install") {
+    val jar = layout.buildDirectory.file("libs/psst-${project.version}.jar")
+    val install = tasks.register("install") {
         dependsOn(tasks.assemble)
-        from(layout.buildDirectory.dir("libs")) {
-            include("psst-${project.version}.jar")
-            rename { "psst.jar" }
+        doLast {
+            // moved into place, not written over: a running game goes on reading the old file
+            val next = File(mods, ".psst.jar.tmp")
+            jar.get().asFile.copyTo(next, overwrite = true)
+            Files.move(next.toPath(), File(mods, "psst.jar").toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
         }
-        into(mods)
     }
     tasks.build { finalizedBy(install) }
 }

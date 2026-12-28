@@ -702,7 +702,7 @@ object ChatTabBar {
         }
         val text = "$n/$max"
         val inField = ChatApp.ownInput()
-        val x = (if (inField) ChatApp.fieldRight(width) else width - 4) - font.width(text)
+        val x = (if (inField) ChatApp.fieldRight(width) - EmojiMenus.room() else width - 4) - font.width(text)
         g.pose().pushPose()
         g.pose().translate(0f, 0f, 200f)
         if (!inField) g.fill(x - 3, input.y - 2, width - 2, input.y + 10, Theme.PANEL)

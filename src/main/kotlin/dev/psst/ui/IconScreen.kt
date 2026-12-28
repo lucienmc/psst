@@ -1,5 +1,6 @@
 package dev.psst.ui
 
+import com.mojang.blaze3d.platform.InputConstants
 import dev.pane.FlatField
 import dev.pane.Hits
 import dev.pane.Input
@@ -84,7 +85,7 @@ class IconScreen(
     }
 
     override fun mouseClicked(x: Double, y: Double, button: Int): Boolean {
-        if (button == 0 && y >= TOP && y < bottom && (bar.press(right + BAR, x, y) || hits.click(x, y))) return true
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && y >= TOP && y < bottom && (bar.press(right + BAR, x, y) || hits.click(x, y))) return true
         return super.mouseClicked(x, y, button)
     }
 

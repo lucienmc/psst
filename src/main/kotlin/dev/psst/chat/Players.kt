@@ -10,9 +10,9 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * The players met on a server: the color the player list (Tab) gave each, and when they were last in it.
+ * The players met on each server: the color the player list (Tab) gave each there, and when they were last in it.
  * So a player who left keeps their color, and can be listed offline and still be completed. Kept in
- * psst/players.json.
+ * psst/players.json, by server as [History.server] names it.
  */
 object Players {
     class Known(var color: Int? = null, var seen: Long = 0, var colors: IntArray? = null)
@@ -24,7 +24,7 @@ object Players {
     private const val OFFLINE_MAX = 150
     private const val SAVE_MS = 60_000L
 
-    private var known: HashMap<String, Known>? = null
+    private var servers: HashMap<String, HashMap<String, Known>>? = null
     private var dirty = false
     private var savedAt = 0L
     private var lastScan = 0L
@@ -107,23 +107,29 @@ object Players {
     /** The suggestion list's color for the one selected. */
     private const val SELECTED = -256
 
-    private fun known(): HashMap<String, Known> {
-        known?.let { return it }
-        val loaded = HashMap<String, Known>()
+    /** Those of the server we are on. */
+    private fun known(): HashMap<String, Known> = servers().getOrPut(History.server) { HashMap() }
+
+    private fun servers(): HashMap<String, HashMap<String, Known>> {
+        servers?.let { return it }
+        val loaded = HashMap<String, HashMap<String, Known>>()
         val path = path()
         if (path != null && Files.exists(path)) {
             try {
-                val type = object : TypeToken<HashMap<String, Known>>() {}.type
-                val read: HashMap<String, Known>? = Gson().fromJson(Files.readString(path), type)
-                read?.forEach { (name, k) ->
-                    loaded[name.lowercase()] = k
-                    spelled[name.lowercase()] = name
+                val type = object : TypeToken<HashMap<String, HashMap<String, Known>>>() {}.type
+                val read: HashMap<String, HashMap<String, Known>>? = Gson().fromJson(Files.readString(path), type)
+                read?.forEach { (server, players) ->
+                    val there = loaded.getOrPut(server) { HashMap() }
+                    players.forEach { (name, k) ->
+                        there[name.lowercase()] = k
+                        spelled[name.lowercase()] = name
+                    }
                 }
             } catch (e: Exception) {
                 Psst.LOG.warn("Could not read {}: {}", path, e.toString())
             }
         }
-        known = loaded
+        servers = loaded
         return loaded
     }
 
@@ -136,7 +142,7 @@ object Players {
         savedAt = System.currentTimeMillis()
         // spelled as seen last, so completion offers the right case
         Minecraft.getInstance().connection?.onlinePlayers?.forEach { spelled[it.profile.name.lowercase()] = it.profile.name }
-        val out = known().mapKeys { display(it.key) }
+        val out = servers().mapValues { (_, players) -> players.mapKeys { display(it.key) } }
         try {
             Files.createDirectories(path.parent)
             Files.writeString(path, Gson().toJson(out))

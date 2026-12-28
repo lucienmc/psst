@@ -3,6 +3,13 @@
 One section per release, `## <version>`, the newest first: what a player would notice. The release workflow puts it on
 the GitHub Release and on Modrinth.
 
+## 0.3.0
+
+- Emoji symbols as ❤ and ★: type `:name` for a list, or open the picker with Ctrl+E or the face at the input's end. It
+  can be turned off in the settings, for a server with its own `:name:` codes.
+- Name colors and offline players are remembered per server, so one server's no longer show on another. Those
+  remembered until now are forgotten once.
+
 ## 0.2.1
 
 - On 1.21.11 and 26.4.1, the channel list, the members list and the player list (Tab) are no longer cut off.

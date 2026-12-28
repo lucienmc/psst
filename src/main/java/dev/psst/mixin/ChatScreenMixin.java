@@ -14,6 +14,7 @@ import dev.psst.ui.ChatApp;
 import dev.psst.ui.ChatFrame;
 import dev.psst.ui.ChatPeek;
 import dev.psst.ui.ChatTabBar;
+import dev.psst.ui.EmojiMenus;
 import dev.psst.ui.FilterScreen;
 import dev.psst.ui.LinkCard;
 import dev.psst.ui.MembersPanel;
@@ -115,12 +116,13 @@ public abstract class ChatScreenMixin extends Screen {
         //?}
         ChatApp.layout(width, height, input);
         ChatKeys.guard(input);
+        EmojiMenus.typed(input);
         ChatPeek.render(g, height);
         // the app's columns in its frame: the whole screen, or a window
         int fx = ChatFrame.x, fy = ChatFrame.y, fw = ChatFrame.w, fh = ChatFrame.h;
         ChatFrame.background(g);
         // the mouse on a card or under the palette: the columns below see none, nothing there lights up
-        boolean covered = ChannelPalette.isOpen() || UserCards.covers(mx, my);
+        boolean covered = ChannelPalette.isOpen() || EmojiMenus.covers(mx, my) || UserCards.covers(mx, my);
         int lx = covered ? -10000 : mx - fx, ly = covered ? -10000 : my - fy;
         g.pose().pushPose();
         g.pose().translate(fx, fy, 0);
@@ -163,6 +165,7 @@ public abstract class ChatScreenMixin extends Screen {
         // not under the completion list Tab opens on an empty input
         if (((CommandSuggestionsAccess) commandSuggestions).psst$suggestions() == null) ChatTabBar.renderHint(g, font, input);
         ChatTabBar.renderCounter(g, font, input, width);
+        EmojiMenus.render(g, font, input, width, mx, my);
     }
 
     //? if <1.21.9 {
@@ -177,7 +180,7 @@ public abstract class ChatScreenMixin extends Screen {
         // an open menu first: it may lie over any panel
         double lx = mx - ChatFrame.x, ly = my - ChatFrame.y;
         // the palette over everything: a click anywhere is its own
-        if (ChannelPalette.click(mx, my, button) || PopupMenu.click(mx, my) || UserCards.click(mx, my, button) || ChatApp.click((ChatScreen) (Object) this, input, lx, ly, button)
+        if (ChannelPalette.click(mx, my, button) || EmojiMenus.click(mx, my, button) || PopupMenu.click(mx, my) || UserCards.click(mx, my, button) || ChatApp.click((ChatScreen) (Object) this, input, lx, ly, button)
                 || psst$clickLists(mx, my, button)) {
             cir.setReturnValue(true);
             return;
@@ -221,7 +224,7 @@ public abstract class ChatScreenMixin extends Screen {
     private void psst$scrollPanels(double mx, double my, double dx, double delta, CallbackInfoReturnable<Boolean> cir) {
     *///?}
         double lx = mx - ChatFrame.x, ly = my - ChatFrame.y;
-        if (ChannelPalette.scroll(delta) || UserCards.scroll(mx, my, delta) || psst$scrollLists(mx, my, delta)
+        if (ChannelPalette.scroll(delta) || EmojiMenus.scroll(delta) || UserCards.scroll(mx, my, delta) || psst$scrollLists(mx, my, delta)
                 || ChatApp.scroll(ChatFrame.w, ChatFrame.h, lx, ly, delta)) cir.setReturnValue(true);
     }
 
@@ -238,6 +241,7 @@ public abstract class ChatScreenMixin extends Screen {
         ChatKeys.swallowChar = false;
         // Ctrl+Space: the palette, to go to a channel or a DM by typing; while open, every key is its own
         if (key == InputConstants.KEY_SPACE && ChatKeys.ctrlOnly(mods) && ChatApp.focused()) {
+            EmojiMenus.close();
             ChannelPalette.toggle();
             ChatKeys.swallowChar = true;
             cir.setReturnValue(true);
@@ -247,8 +251,18 @@ public abstract class ChatScreenMixin extends Screen {
             cir.setReturnValue(true);
             return;
         }
+        // the symbol picker, while open, as the palette; a `:name` being completed takes only the keys that pick
+        if (EmojiMenus.isOpen() && EmojiMenus.key(input, key, scan, mods)) {
+            cir.setReturnValue(true);
+            return;
+        }
         // a card's box has the keys; Esc closes the card before the chat
         if (UserCards.key(key, scan, mods)) {
+            cir.setReturnValue(true);
+            return;
+        }
+        // Ctrl+E for the picker, and the list's keys: with the input's, not a search box's
+        if (ChatApp.focusedBox() == null && EmojiMenus.key(input, key, scan, mods)) {
             cir.setReturnValue(true);
             return;
         }

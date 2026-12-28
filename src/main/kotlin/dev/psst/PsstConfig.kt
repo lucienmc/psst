@@ -138,6 +138,9 @@ class PsstConfig {
     /** Sending a message (not a command) leaves the chat open for the next. */
     var keepChatOpen = true
 
+    /** `:name` in the input lists symbols, `:name:` becomes one, and there is a picker of them (Ctrl+E). */
+    var emoji = true
+
     /** The Spam channel's unread count in yellow; off, dim. */
     var spamBadge = false
 
