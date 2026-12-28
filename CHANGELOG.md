@@ -3,6 +3,10 @@
 One section per release, `## <version>`, the newest first: what a player would notice. The release workflow puts it on
 the GitHub Release and on Modrinth.
 
+## 0.2.1
+
+- On 1.21.11 and 26.4.1, the channel list, the members list and the player list (Tab) are no longer cut off.
+
 ## 0.2.0
 
 - Packs and scripts can group players (`psst.group`) in the members list and the player list (Tab).
