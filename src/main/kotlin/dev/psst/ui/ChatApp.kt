@@ -18,10 +18,12 @@ import dev.psst.chat.Ads
 import dev.psst.chat.ChatAccess
 import dev.psst.chat.ChatFilters
 import dev.psst.chat.ChatHistory
+import dev.psst.chat.ChatKeys
 import dev.psst.api.ChatLine
 import dev.psst.chat.DmTabs
 import dev.psst.chat.FilterSuggest
 import dev.psst.chat.Links
+import dev.psst.chat.Mentions
 import dev.psst.chat.Profiles
 import dev.psst.chat.SearchQuery
 import dev.psst.chat.Prompts
@@ -817,6 +819,10 @@ object ChatApp {
         val m = b.msg
         val c = b.columns
         val start = y + b.gap
+        if (mentions(m)) {
+            g.fill(x0, start, right, y + b.height - b.top, Theme.alpha(Theme.YELLOW, 0x1C))
+            g.fill(x0, start, x0 + 2, y + b.height - b.top, Theme.YELLOW)
+        }
         if (hovered) g.fill(x0, start, right, y + b.height - b.top, Theme.HOVER)
         var ly = start
         // whether its time is shown whatever the mouse is on: on headers, and on every line in one line each
@@ -857,6 +863,9 @@ object ChatApp {
             Theme.big(g, font, time, right - tw + 3f, start + (LINE - 6) / 2f, Theme.MUTED, SMALL, false)
         }
     }
+
+    /** Whether the message is lit for saying your name. */
+    private fun mentions(m: Msg): Boolean = Psst.config.mentionHighlight && !m.dm && Mentions.of(m.text, m.line) != null
 
     /** A message's sender at [y]: the face, the name, and over the text what else a header has. Gives where it ends. */
     private fun sender(g: GuiGraphics, font: Font, b: Block, c: MessageColumns, x0: Int, y: Int): Int {
@@ -952,6 +961,7 @@ object ChatApp {
         var ly = -COMPACT_PAD
         for ((seq, m, first) in shown) {
             ly -= lineH
+            if (mentions(m)) g.fill(0, ly, w, ly + lineH, Theme.alpha(Theme.YELLOW, 0x1C))
             if (first) m.sender?.let { Slots.face(g, it, feedFace(), ly + (lineH - 8) / 2, 8) }
             g.drawString(font, seq, feedIndent(m), ly + (lineH - 8) / 2, Theme.TEXT, game)
         }
@@ -964,7 +974,7 @@ object ChatApp {
             Msg(Component.literal("$name: $text"), null, at + minute * 60_000L, line = ChatLine(ChatLine.Type.CHAT, name, null, text, false))
         listOf(
             said("Notch", "Anyone selling oak logs?", 0),
-            said("Notch", "I need three stacks", 0),
+            said("Notch", "${Minecraft.getInstance().user.name}, I need three stacks", 0),
             said(Minecraft.getInstance().user.name, "I have plenty, come to my island and take what you need from the chests by the door", 1),
             Msg(Component.literal("You have no new mail.").withStyle(ChatFormatting.GOLD), null, at + 120_000L),
         )
@@ -1406,7 +1416,7 @@ object ChatApp {
     /** Ctrl+C with text selected and nothing selected in the input: it is copied. */
     @JvmStatic
     fun copyKey(key: Int, mods: Int, input: EditBox): Boolean {
-        if (!focused() || selection() == null || key != InputConstants.KEY_C || mods and Input.MOD_CONTROL == 0) return false
+        if (!focused() || selection() == null || key != InputConstants.KEY_C || !ChatKeys.ctrlOnly(mods)) return false
         if (input.highlighted.isNotEmpty()) return false
         Minecraft.getInstance().keyboardHandler.clipboard = selectionText()
         return true
@@ -1521,12 +1531,16 @@ object ChatApp {
     /** A line's stripe: the DMs' color, its channel's (Local's, in place of its "[L] "); none for Global's. */
     private fun feedEdge(m: Msg): Int? = if (m.dm) Theme.PURPLE else feedChannel(m)?.let { DmTabs.color(it) ?: Theme.ACCENT }
 
-    /** A message as one line: as the server wrote it, less its channel's tag, the name in the player list's color. */
+    /** [feedEdge], yellow where the line says your name. */
+    private fun feedMark(m: Msg): Int? = if (mentions(m)) Theme.YELLOW else feedEdge(m)
+
+    /** A message as one line: as the server wrote it, less its channel's tag and the name's "<>", the name in the player list's color. */
     private fun feedLine(m: Msg): Component {
         if (m.dm) return dmLine(m)
         val untagged = feedChannel(m)?.let { DmTabs.tagLength(it, m.text) }?.takeIf { it > 0 }?.let { drop(m.component, it) } ?: m.component
         val sender = m.sender ?: return untagged
-        return NameColors.colors(sender, untagged)?.let { NameColors.recolor(untagged, sender, it) } ?: untagged
+        val named = m.line?.message?.let { Brackets.unbracket(untagged, it) } ?: untagged
+        return NameColors.colors(sender, named)?.let { NameColors.recolor(named, sender, it) } ?: named
     }
 
     /** The compact panel's padding, inside its stripe. */
@@ -1587,7 +1601,7 @@ object ChatApp {
         var y = -COMPACT_PAD
         var lines = 0
         var topFade = 0.0
-        recent.firstOrNull()?.let { (m, _) -> backing(y, 0, minOf(1.0, (shownMs - (now - m.at)) / FADE_MS.toDouble()), feedEdge(m)) }
+        recent.firstOrNull()?.let { (m, _) -> backing(y, 0, minOf(1.0, (shownMs - (now - m.at)) / FADE_MS.toDouble()), feedMark(m)) }
         var topEdge: Int? = null
         for ((m, times) in recent) {
             val fade = minOf(1.0, (shownMs - (now - m.at)) / FADE_MS.toDouble())
@@ -1595,9 +1609,9 @@ object ChatApp {
             if (alpha <= 3) continue
             val faced = m.sender != null
             val textX = feedIndent(m)
-            val edge = feedEdge(m)
+            val edge = feedMark(m)
             // a DM's or a channel's lines tinted in its color, a channel's more faintly; Global's are plain
-            val tint = edge?.let { Theme.alpha(it, ((if (m.dm) 0x24 else 0x18) * fade).toInt()) }
+            val tint = edge?.let { Theme.alpha(it, ((if (m.dm || mentions(m)) 0x24 else 0x18) * fade).toInt()) }
             val room = feedWidth() - textX - COMPACT_PAD
             val parts = wrap(font, times(feedLine(m), times), room) + (if (shownTranslated(m)) font.split(translation(m), room) else emptyList())
             val gap = feedGap()

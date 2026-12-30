@@ -171,6 +171,27 @@ object PsstSettings {
                     keywords = listOf("mute", "ignore", "block", "hide")
                 }
             }
+            section("Mentions") {
+                toggle("Highlight your name", PsstConfig::mentionHighlight) {
+                    description = "Lines where another player says it, in yellow, on any server"
+                    keywords = listOf("mention", "ping", "name")
+                }
+                add(Lines("Other names", { Psst.config.mentionNames }, null)) {
+                    description = "Nicknames that count as your name"
+                    hint = "Name"
+                    noun = "name"
+                    keywords = listOf("mention", "nick", "nickname")
+                }
+                toggle("Mention toast", PsstConfig::mentionToast) {
+                    alerts()
+                    description = "Who said your name and what, while the chat is closed"
+                }
+                toggle("Mention sound", PsstConfig::mentionSound) { alerts() }
+                toggle("Mention desktop notification", PsstConfig::mentionDesktop) {
+                    alerts()
+                    description = "From your system, while the game isn't the window in front"
+                }
+            }
             section("Players") {
                 choice("Ping", PsstConfig::pingStyle, ::ping) {
                     description = "In the members list, the player list (Tab) and a name's hover card"
@@ -610,7 +631,12 @@ object PsstSettings {
                 }) {
                     keywords = listOf("size", "storage", "logs", "history", "database", "sqlite", "disk")
                 }
-                choice("Keep chat lines", PsstConfig::chatKeepDays, listOf(0, 365, 90, 30, 7)) {
+                toggle("Share history between game folders", PsstConfig::sharedHistory) {
+                    description = "One history for every profile and game version with this on. " +
+                        "Deleting below then deletes it for all of them. What this folder kept until now stays in it, not copied over"
+                    keywords = listOf("profiles", "versions", "instances", "sync", "logs", "history")
+                }
+                choice("Keep chat lines", PsstConfig::keepDays, listOf(0, 365, 90, 30, 7)) {
                     name = ::days
                     description = "Older ones go when you next join. DMs are kept always"
                     keywords = listOf("logs", "history", "retention", "delete")
@@ -631,8 +657,8 @@ object PsstSettings {
                     description = "This account's chat lines and conversations, all of them. Open tabs stay"
                     confirm = true
                 }
-                action("Where it's kept", "Open folder", { Game.open(Psst.dataRoot.toFile()) }) {
-                    description = "The game folder's psst/: a folder per account, history.db (SQLite) in each"
+                action("Where it's kept", "Open folder", { Game.open(Psst.historyRoot.toFile()) }) {
+                    description = "A folder per account, history.db (SQLite) in each: in the game folder's psst/, or the shared one"
                     keywords = listOf("logs", "history", "database", "sqlite")
                 }
             }

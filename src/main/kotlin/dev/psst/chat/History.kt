@@ -3,10 +3,12 @@ package dev.psst.chat
 import dev.psst.Psst
 import dev.psst.ui.ChatApp
 import net.minecraft.client.Minecraft
+import java.nio.file.Path
 import java.util.concurrent.Executors
 
 /**
- * Keeps the chat and the DM tabs across sessions: each account's in psst/<uuid>/history.db (see [HistoryStore]).
+ * Keeps the chat and the DM tabs across sessions: each account's in <uuid>/history.db (see [HistoryStore]), in the
+ * game folder's psst/ or the folder game folders share ([SharedHistory]).
  * The file is used on a thread of its own, in the order things are asked, so that the game never waits on it;
  * answers come back on the game's.
  */
@@ -16,8 +18,11 @@ object History {
     /** Only touched on the IO thread. */
     private var store: HistoryStore? = null
 
-    /** The account whose file is open. */
+    /** The account whose chat is back, null until it is. */
     private var account: String? = null
+
+    /** The file asked to be open. */
+    private var opened: Path? = null
 
     /** The server what is read and written is of, see [DmTabs.scope]; "" for a world of one's own. */
     var server = ""
@@ -33,29 +38,37 @@ object History {
      * is on, again on another server. Left as it is while not connected.
      */
     fun tick() {
-        val uuid = Psst.account
+        val uuid = Psst.account ?: return
+        val file = Psst.historyRoot.resolve(uuid).resolve(FILE)
+        // the sharing setting changed: the other folder's file from now, also for what the settings delete
+        if (opened != null && opened != file) {
+            ChatHistory.save()
+            open()
+            account = null
+        }
         val mc = Minecraft.getInstance()
-        if (uuid == null || mc.connection == null) return
+        if (mc.connection == null) return
         val connected = mc.currentServer?.ip?.lowercase().orEmpty()
-        val opened = uuid != account
-        if (!opened && connected == address) return
+        val back = uuid != account
+        if (!back && connected == address) return
         address = connected
         val here = DmTabs.scope().removeSuffix(":25565")
-        if (!opened && here == server) return
+        if (!back && here == server) return
         // what waits to be written is the last server's
         ChatHistory.save()
         account = uuid
         server = here
         DmTabs.reset()
         ChatApp.forget()
-        if (opened) open()
+        if (opened != file) open()
         use({ it.openTabs(here) }, DmTabs::restore)
         ChatHistory.restore()
     }
 
     private fun open() {
         val file = Psst.accountDir().resolve(FILE)
-        val keepDays = Psst.config.chatKeepDays
+        val keepDays = Psst.config.keepDays
+        opened = file
         IO.execute {
             try {
                 store?.close()

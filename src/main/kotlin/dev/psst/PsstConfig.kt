@@ -1,6 +1,7 @@
 package dev.psst
 
 import com.google.gson.GsonBuilder
+import dev.psst.chat.SharedHistory
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -147,6 +148,16 @@ class PsstConfig {
     /** How many days the chat's lines are kept on disk; 0 for always. DMs are kept always. */
     var chatKeepDays = 0
 
+    /** History in [SharedHistory]'s folder, one for every game folder that says so, in place of this one's. */
+    var sharedHistory = false
+
+    /** [chatKeepDays], or the shared folder's own where history is shared: one game folder's must not trim all's. */
+    var keepDays: Int
+        get() = if (sharedHistory) SharedHistory.keepDays else chatKeepDays
+        set(value) {
+            if (sharedHistory) SharedHistory.keepDays = value else chatKeepDays = value
+        }
+
     /** The built-in channels' colors, by [dev.psst.ui.ChannelColors]' names; empty for their own look. */
     var globalColor = ""
 
@@ -165,6 +176,18 @@ class PsstConfig {
      * or hidden as [muteMode] says. Nothing of theirs is deleted.
      */
     var muted: MutableList<String> = ArrayList()
+
+    /** Lines of others saying your name, or one of [mentionNames], lit in yellow. */
+    var mentionHighlight = true
+
+    /** Other names you go by in the chat: they count as your account's does. */
+    var mentionNames: MutableList<String> = ArrayList()
+
+    var mentionToast = false
+
+    var mentionSound = false
+
+    var mentionDesktop = false
 
     enum class MuteMode { OBSCURE, HIDE }
 

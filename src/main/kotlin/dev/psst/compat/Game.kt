@@ -1,5 +1,6 @@
 package dev.psst.compat
 
+import dev.psst.chat.ComponentJson
 import dev.pane.Input
 import net.minecraft.ChatFormatting
 import net.minecraft.client.GuiMessage
@@ -224,26 +225,37 @@ object Game {
     /** A component as JSON, to keep it. */
     fun toJson(c: Component): String = Component.Serializer.toJson(c)
 
-    /** A component kept as JSON, null if this version can't read it. */
-    fun fromJson(json: String): Component? = runCatching { Component.Serializer.fromJson(json) }.getOrNull()
+    private fun parse(json: String): Component? = runCatching { Component.Serializer.fromJson(json) }.getOrNull()
     //?} else if <1.21.9 {
     /*/** A component as JSON, to keep it. */
     fun toJson(c: Component): String = Component.Serializer.toJson(c, registries())
 
-    /** A component kept as JSON, null if this version can't read it. */
-    fun fromJson(json: String): Component? = runCatching { Component.Serializer.fromJson(json, registries()) }.getOrNull()
+    private fun parse(json: String): Component? = runCatching { Component.Serializer.fromJson(json, registries()) }.getOrNull()
 
     private fun registries() = mc.level?.registryAccess() ?: RegistryAccess.EMPTY
     *///?} else {
     /*/** A component as JSON, to keep it. */
     fun toJson(c: Component): String = ComponentSerialization.CODEC.encodeStart(ops(), c).getOrThrow().toString()
 
-    /** A component kept as JSON, null if this version can't read it. */
-    fun fromJson(json: String): Component? =
+    private fun parse(json: String): Component? =
         runCatching { ComponentSerialization.CODEC.parse(ops(), JsonParser.parseString(json)).getOrThrow() }.getOrNull()
 
     private fun ops() = mc.level?.registryAccess()?.createSerializationContext(JsonOps.INSTANCE) ?: JsonOps.INSTANCE
     *///?}
+
+    /**
+     * A component kept as JSON, by this version or another: its clicks and hovers put as this one writes them, left
+     * out where it can't read them. Null if it can't read the rest.
+     */
+    fun fromJson(json: String): Component? {
+        //? if <1.21.5 {
+        val modern = false
+        //?} else {
+        /*val modern = true
+        *///?}
+        val adapted = runCatching { ComponentJson.adapt(json, modern) }.getOrNull() ?: return null
+        return parse(adapted) ?: parse(ComponentJson.plain(adapted))
+    }
 
     /** The text shown when hovering [style], if it shows text. */
     //? if <1.21.9 {

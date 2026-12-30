@@ -299,8 +299,7 @@ public abstract class ChatScreenMixin extends Screen {
         }
         // Ctrl+1 for global, Ctrl+2 for local, Ctrl+3 to 9 for the players' tabs, on the number row or the keypad;
         // the digit is never typed, even with no tab that far
-        int n = key >= InputConstants.KEY_1 && key <= InputConstants.KEY_9 ? key - InputConstants.KEY_0
-                : key >= InputConstants.KEY_NUMPAD1 && key <= InputConstants.KEY_NUMPAD9 ? key - InputConstants.KEY_NUMPAD0 : 0;
+        int n = ChatKeys.tabNumber(key);
         if (n > 0 && ChatKeys.ctrlOnly(mods) && Psst.active()) {
             DmTabs.jump(n);
             ChatKeys.swallowChar = true;

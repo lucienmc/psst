@@ -364,7 +364,10 @@ object DmTabs {
             ChatPeek.add(message)
             if (!Psst.active()) return
             val text = ChatFormatting.stripFormatting(message.string) ?: return
-            if (!restored(tag)) count(text)
+            if (!restored(tag)) {
+                count(text)
+                Mentions.received(text)
+            }
             return
         }
         // A line a chat-history mod (Chat Patches) put back after a restart: already read, and already in

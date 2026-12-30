@@ -2,12 +2,11 @@ package dev.psst.chat
 
 import dev.psst.Psst
 import java.nio.file.Files
-import java.nio.file.Path
 import java.util.Locale
 
 /** How much Psst keeps on disk, for the settings: read at most every few seconds, off the game's thread for the counts. */
 object Storage {
-    /** This account's file's size and how many chat lines and DMs it holds; all of Psst's folder. */
+    /** This account's file's size and how many chat lines and DMs it holds; all of Psst's folders. */
     class Usage(val file: Long, val chat: Long, val dms: Long, val total: Long)
 
     private const val EVERY_MS = 3_000L
@@ -18,7 +17,7 @@ object Storage {
         val now = System.currentTimeMillis()
         if (now - at < EVERY_MS) return last
         at = now
-        val (file, total) = runCatching { measure(Psst.dataRoot) }.getOrDefault(last.file to last.total)
+        val (file, total) = runCatching { measure() }.getOrDefault(last.file to last.total)
         last = Usage(file, last.chat, last.dms, total)
         if (Psst.account != null) History.use({ it.counts() }) { (chat, dms) -> last = Usage(last.file, chat, dms, last.total) }
         return last
@@ -29,15 +28,17 @@ object Storage {
         at = 0
     }
 
-    private fun measure(root: Path): Pair<Long, Long> {
+    private fun measure(): Pair<Long, Long> {
         var file = 0L
         var total = 0L
-        Files.walk(root).use { files ->
+        val histories = Psst.historyRoot
+        val account = Psst.account?.let { histories.resolve(it) }
+        for (root in setOf(Psst.dataRoot, histories).filter(Files::exists)) Files.walk(root).use { files ->
             for (f in files) {
                 if (!Files.isRegularFile(f)) continue
                 val size = runCatching { Files.size(f) }.getOrDefault(0)
                 total += size
-                if (f.parent?.fileName?.toString() == Psst.account && f.fileName.toString().startsWith(History.FILE)) file += size
+                if (f.parent == account && f.fileName.toString().startsWith(History.FILE)) file += size
             }
         }
         return file to total

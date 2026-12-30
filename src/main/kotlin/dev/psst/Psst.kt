@@ -4,6 +4,7 @@ import dev.pane.Input
 import dev.pane.Theme
 import dev.psst.api.Plugins
 import dev.psst.api.ServerProfile
+import dev.psst.chat.SharedHistory
 import dev.psst.chat.ActionBarLines
 import dev.psst.chat.ChatFilters
 import dev.psst.chat.ChatHistory
@@ -64,6 +65,9 @@ object Psst : ClientModInitializer {
         root
     }
 
+    /** Where the accounts' histories are: [dataRoot], or the folder game folders share. */
+    val historyRoot: Path get() = if (config.sharedHistory) SharedHistory.root else dataRoot
+
     // ---- the server and its chat
 
     /** The chat of the server we are on: a pack's ([Packs]), a plugin's, else vanilla's. */
@@ -88,9 +92,9 @@ object Psst : ClientModInitializer {
     var account: String? = null
         private set
 
-    /** The account's own folder, psst/<uuid>/. */
+    /** The account's own folder, <uuid>/ in [historyRoot]. */
     fun accountDir(): Path {
-        val dir = dataRoot.resolve(account!!)
+        val dir = historyRoot.resolve(account!!)
         try {
             Files.createDirectories(dir)
         } catch (e: IOException) {

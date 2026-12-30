@@ -19,14 +19,32 @@ object ChatKeys {
     @JvmField
     var swallowChar = false
 
+    // the Ctrl and Alt bits of a key's modifiers: SDL's from 26, where Pane's are a Shift and nothing
+    //? if >=26 {
+    /*private const val CONTROL = InputConstants.MOD_CONTROL
+    private const val ALT = InputConstants.MOD_ALT
+    *///?} else {
+    private const val CONTROL = Input.MOD_CONTROL
+    private const val ALT = Input.MOD_ALT
+    //?}
+
+    /** The tab a digit's key goes to with Ctrl, 1 to 9, on the number row or the keypad; 0 for any other key. */
+    @JvmStatic
+    fun tabNumber(key: Int): Int = when (key) {
+        // counted from 1's key: 0's comes before it up to 1.21, after 9's from 26
+        in InputConstants.KEY_1..InputConstants.KEY_9 -> key - InputConstants.KEY_1 + 1
+        in InputConstants.KEY_NUMPAD1..InputConstants.KEY_NUMPAD9 -> key - InputConstants.KEY_NUMPAD1 + 1
+        else -> 0
+    }
+
     /**
      * Ctrl without Alt: Ctrl+Alt is AltGr on some layouts, which types characters. The keys as they are held
      * count too, not only the event's flags: a character an input method (fcitx, ibus) commits comes without them.
      */
     @JvmStatic
     fun ctrlOnly(mods: Int): Boolean {
-        val ctrl = mods and Input.MOD_CONTROL != 0 || Input.ctrl()
-        val alt = mods and Input.MOD_ALT != 0 || Input.alt()
+        val ctrl = mods and CONTROL != 0 || Input.ctrl()
+        val alt = mods and ALT != 0 || Input.alt()
         return ctrl && !alt
     }
 

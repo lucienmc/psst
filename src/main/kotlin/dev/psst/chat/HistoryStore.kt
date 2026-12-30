@@ -7,7 +7,8 @@ import java.util.Properties
 
 /**
  * An account's history in one SQLite file: its chat's lines, its DMs, which DM tabs it had open, each under the server
- * they are of. Not thread-safe: one thread uses it.
+ * they are of. Not thread-safe: one thread uses it. Other games may have the same file open, where
+ * history is shared.
  */
 class HistoryStore(file: Path) : AutoCloseable {
     /** A DM as the chat showed it: chat component JSON. */
@@ -21,6 +22,8 @@ class HistoryStore(file: Path) : AutoCloseable {
 
     init {
         db.createStatement().use { s ->
+            // another game writing: waited for, not an error
+            s.execute("PRAGMA busy_timeout=5000")
             s.execute("PRAGMA journal_mode=WAL")
             s.execute(
                 """

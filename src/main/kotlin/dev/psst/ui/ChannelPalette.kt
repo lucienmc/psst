@@ -288,7 +288,7 @@ object ChannelPalette {
     fun key(key: Int, scan: Int, mods: Int): Boolean {
         val f = field ?: return false
         val list = entries()
-        val shift = mods and Input.MOD_SHIFT != 0
+        val shift = Input.shift()
         when (key) {
             InputConstants.KEY_ESCAPE -> if (f.value.isNotEmpty()) f.value = "" else close()
             InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> pick(list, picked)

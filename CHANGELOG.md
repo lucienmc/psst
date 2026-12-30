@@ -3,6 +3,14 @@
 One section per release, `## <version>`, the newest first: what a player would notice. The release workflow puts it on
 the GitHub Release and on Modrinth.
 
+## 0.4.0
+
+- Fixed on 26: Ctrl+1 to 9 switch tabs, Ctrl+C copies the selected messages, and right Shift no longer counts as Ctrl.
+- Lines where another player says your name are highlighted, on any server. A toast, a sound and a desktop
+  notification for them can be turned on, and other names you go by added (settings, Chat page).
+- History can be shared between profiles and game versions: turn on "Share history between game folders" in each.
+- While playing and in the game's look, chat reads "Name: message" instead of "<Name> message".
+
 ## 0.3.0
 
 - Emoji symbols as ❤ and ★: type `:name` for a list, or open the picker with Ctrl+E or the face at the input's end. It
