@@ -5,6 +5,7 @@ the GitHub Release and on Modrinth.
 
 ## 0.4.0
 
+- The game's own private messages (`/msg`) are no longer gray and italic, in Psst and in the game's chat.
 - Fixed on 26: Ctrl+1 to 9 switch tabs, Ctrl+C copies the selected messages, and right Shift no longer counts as Ctrl.
 - Lines where another player says your name are highlighted, on any server. A toast, a sound and a desktop
   notification for them can be turned on, and other names you go by added (settings, Chat page).
